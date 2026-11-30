@@ -100,6 +100,7 @@ _project_root = Path(__file__).parent.parent.parent
 ALIGNED: frozenset[str] = frozenset(
     {
         "digitelMpc",
+        "femto",
         "generic",
         "mks937a",
         "mks937b",
