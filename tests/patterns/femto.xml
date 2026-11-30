@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<components arch="linux-x86_64">
+	<!-- from BL05I-BUILDER/etc/makeIocs/BL05I-DI-IOC-03.xml -->
+	<femto.femto300 DTYP="Soft Channel" INITGAIN="0" OUTGB0="BL05I-DI-ERIO-03:MOD6:CHANNEL1:OUTPUT PP" OUTGB1="BL05I-DI-ERIO-03:MOD6:CHANNEL2:OUTPUT PP" OUTGB2="BL05I-DI-ERIO-03:MOD6:CHANNEL3:OUTPUT PP" OUTGB3="BL05I-DI-ERIO-03:MOD6:CHANNEL4:OUTPUT PP" P="BL05I-DI-PHDGN-03" Q=":DET" gda_desc="Current Amp 4 (S3|D3) gain control" gda_name="D3.D1I" name="S3D3.CA1_gain"/>
+	<femto.femto_ai DESC="Current Amp 4 (S3|D3) Current Value" DTYPE="asynInt32" EGU="V" EGUF="10" EGUL="-10" INP="@asyn(ERIO3.MOD1)AIStandardChannel1.Value" LOPR="0" P="BL05I-DI-PHDGN-03" PREC="6" Q=":DET:I" SCAN="I/O Intr" gda_name="D3.D1I" name="S3D3.CA1_value"/>
+	<!-- from BL03S-BUILDER/etc/makeIocs/BL03S-EA-IOC-01.xml: card and signal numbers -->
+	<femto.femto200 CGB0="60" CGB1="60" CGB2="60" CHIS="60" DTYP="Soft Channel" INITGAIN="0" P="BL03S-EA-I0M-01" Q=":LOWER" SGB0="35" SGB1="33" SGB2="32" SHIS="34" gda_desc="I0 Lower Femto" gda_name="I0L.AMP" name="I0ML"/>
+</components>

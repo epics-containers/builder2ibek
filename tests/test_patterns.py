@@ -1,5 +1,6 @@
 """The runtime pattern index, and which modules builder2ibek maps to a pattern."""
 
+import re
 import subprocess
 import warnings
 from collections.abc import Mapping
@@ -314,6 +315,19 @@ def test_tables_cover_every_module_with_a_generic_model(index: PatternIndex):
 _ACCEPTED_TYPE_CHANGES = {("object", "str"), ("int", "float")}
 _NO_DEFAULT = object()
 
+# Differences a pattern makes on purpose from a generic model that is being
+# deleted (ibek-support-dls !64 drops femto). The pattern leaves out FemtoCurrent
+# (no users) and generic_BPM_diag (the generic pattern's), and takes card and
+# signal numbers as str, default "": builder2ibek writes a module routed to
+# ibek-runtime-support with its pattern's types, and default_conflicts keeps an
+# entity build-time that leaves one of them to the generic default 0.
+_INTENDED_DIFFERENCES = {
+    "femto": re.compile(
+        r"no model (FemtoCurrent|generic_BPM_diag)"
+        r"|\w+\.[CS](GB\d|HIS|AC|OL): (int -> str|default differs)"
+    ),
+}
+
 
 def _differences(generic: Path, pattern: Path) -> list[str]:
     """How the pattern model fails to take an entity of the generic one unchanged."""
@@ -361,6 +375,8 @@ def test_alignment_matches_the_models(index: PatternIndex, module: str):
     if generic is None:
         pytest.skip(f"no generic model for {module} in this checkout")
     problems = _differences(generic, index.patterns[module].support_yaml)
+    if intended := _INTENDED_DIFFERENCES.get(module):
+        problems = [p for p in problems if not intended.fullmatch(p)]
     if module in ALIGNED:
         assert not problems, f"{module} is in ALIGNED but: {problems}"
     else:

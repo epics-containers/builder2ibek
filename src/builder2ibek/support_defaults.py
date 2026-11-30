@@ -38,7 +38,7 @@ BEAMLINE_MODULE = re.compile(r"BL\d\d[A-Z]")
 # decided by patterns.ALIGNED or patterns.GENERIC_DIFFERS, as for
 # ibek-runtime-streamdevice.
 SUPPORT_PATTERN_MODULES = frozenset(
-    {"adamCPW", "BLfeedback", "detectorPlugins", "generic"}
+    {"adamCPW", "BLfeedback", "detectorPlugins", "femto", "generic"}
 )
 
 
