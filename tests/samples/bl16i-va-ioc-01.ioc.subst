@@ -171,7 +171,7 @@ pattern
 	{ "BL16I-VA-ADC-01:CH1", "50", "1" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpc.template" {
+file "digitelMpc.template" {
 pattern 
 	{ "device",          "port",    "unit", "proto"            }
 	{ "BL16I-VA-MPC-01", "ty_40_1", "01",   "digitelMpc.proto" }
@@ -182,7 +182,7 @@ pattern
 	{ "BL16I-VA-MPC-06", "ty_41_3", "01",   "digitelMpc.proto" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonp.template" {
+file "digitelMpcIonp.template" {
 pattern 
 	{ "device",           "port",    "unit", "pump", "size", "sp1on", "sp1off", "sp2on", "sp2off", "alh",  "text",      "proto",            "disptext"  }
 	{ "BL16I-VA-IONP-01", "ty_40_1", "01",   "1",    "150",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
@@ -199,7 +199,7 @@ pattern
 	{ "BL16I-VA-IONP-12", "ty_41_3", "01",   "2",    "40",   "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
 }
 
-file "$(DIGITELMPC)/db/dummyIonp.template" {
+file "dummyIonp.template" {
 pattern 
 	{ "device"            }
 	{ "BL16I-VA-DIONP-01" }
@@ -344,7 +344,7 @@ pattern
 	{ "2.0",   "BL16I-VA-SPACE-90:IMGG", "BL16I-VA-IMG-03", "BL16I-VA-IMG-05", "BL16I-VA-IMG-04", "BL16I-VA-IMG-03", "BL16I-VA-IMG-03", "BL16I-VA-IMG-03", "BL16I-VA-IMG-08", "BL16I-VA-SPACE-06:IMGG" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonpGroup.template" {
+file "digitelMpcIonpGroup.template" {
 pattern 
 	{ "device",                  "delay", "ionp1",            "ionp2",            "ionp3",            "ionp4",                   "ionp5",            "ionp6",            "ionp7",            "ionp8"            }
 	{ "BL16I-VA-SPACE-06:IONPG", "4",     "BL16I-VA-IONP-06", "BL16I-VA-IONP-07", "BL16I-VA-IONP-06", "BL16I-VA-IONP-06",        "BL16I-VA-IONP-06", "BL16I-VA-IONP-06", "BL16I-VA-IONP-06", "BL16I-VA-IONP-06" }

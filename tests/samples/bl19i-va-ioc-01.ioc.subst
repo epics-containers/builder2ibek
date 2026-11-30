@@ -181,7 +181,7 @@ pattern
 	{ "water.flow", "True",           "BL19I-RS-GBC-03",   ":WF:1", "GBC3 Diagnostic Flow", "60", "24", "BL19I-VA-VLVCC-01:INT1:ILK8", "GBC3.FLOW", "None" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpc.template" {
+file "digitelMpc.template" {
 pattern 
 	{ "device",          "port",    "unit", "proto"            }
 	{ "BL19I-VA-MPC-01", "ty_40_0", "01",   "digitelMpc.proto" }
@@ -192,7 +192,7 @@ pattern
 	{ "BL19I-VA-MPC-06", "ty_41_4", "01",   "digitelMpc.proto" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonp.template" {
+file "digitelMpcIonp.template" {
 pattern 
 	{ "device",           "port",    "unit", "pump", "size", "sp1on", "sp1off", "sp2on", "sp2off", "alh",  "text",      "proto",            "disptext"  }
 	{ "BL19I-VA-IONP-01", "ty_40_0", "01",   "1",    "300",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
@@ -209,7 +209,7 @@ pattern
 	{ "BL19I-VA-IONP-12", "ty_41_4", "01",   "2",    "150",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonpGroup.template" {
+file "digitelMpcIonpGroup.template" {
 pattern 
 	{ "device",                  "delay", "ionp1",                   "ionp2",                   "ionp3",            "ionp4",                   "ionp5",            "ionp6",            "ionp7",                   "ionp8"                   }
 	{ "BL19I-VA-IONP-91",        "4",     "BL19I-VA-IONP-01",        "BL19I-VA-IONP-02",        "BL19I-VA-IONP-03", "BL19I-VA-IONP-01",        "BL19I-VA-IONP-01", "BL19I-VA-IONP-01", "BL19I-VA-IONP-01",        "BL19I-VA-IONP-01"        }

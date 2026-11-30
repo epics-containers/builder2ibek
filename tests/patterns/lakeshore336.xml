@@ -1,0 +1,7 @@
+<?xml version="1.0" ?>
+<components arch="linux-x86_64">
+	<!-- from BL05I-BUILDER/etc/makeIocs/BL05I-EA-IOC-02.xml -->
+	<lakeshore336.lakeshore336 ADDR="0" Description="Sample Temperature Controller" P="BL05I-EA-TCTRL-02" PORT="vts_TC2" SCAN="10" TEMPSCAN="1" name="EA2.TCTLR"/>
+	<!-- from BL02J-BUILDER/etc/makeIocs/BL02J-EA-IOC-02.xml -->
+	<lakeshore336.lakeshore336 ADDR="0" P="BL02J-EA-LSHORE-01" PORT="LS01" SCAN="1" TEMPSCAN="1" lakeshore336Path="/dls_sw/prod/R3.14.12.7/support/lakeshore336/2-13" name="LS"/>
+</components>

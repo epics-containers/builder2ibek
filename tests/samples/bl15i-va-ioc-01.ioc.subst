@@ -207,7 +207,7 @@ pattern
 	{ "dlsPLC.overrideRequestIndividual", "True",           "BL15I-OP-DCM-01:ILK", "DCM Piezo Override", "BL15I-VA-GAUGE-03:P", "BL15I-VA-GAUGE-03:P", "BL15I-VA-VLVCC-02:OVERRIDE", "0",   "500"      }
 }
 
-file "$(DIGITELMPC)/db/digitelMpc.template" {
+file "digitelMpc.template" {
 pattern 
 	{ "device",          "port",    "unit", "proto"            }
 	{ "BL15I-VA-MPC-01", "ty_40_0", "01",   "digitelMpc.proto" }
@@ -218,7 +218,7 @@ pattern
 	{ "BL15I-VA-MPC-06", "ty_41_2", "01",   "digitelMpc.proto" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonp.template" {
+file "digitelMpcIonp.template" {
 pattern 
 	{ "device",           "port",    "unit", "pump", "size", "sp1on", "sp1off", "sp2on", "sp2off", "alh",  "text",      "proto",            "disptext"  }
 	{ "BL15I-VA-IONP-01", "ty_40_0", "01",   "1",    "300",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
@@ -421,7 +421,7 @@ pattern
 	{ "2.0",   "BL15I-VA-SPACE-10:IMGG", "BL15I-VA-IMG-10", "BL15I-VA-IMG-12", "BL15I-VA-IMG-11", "BL15I-VA-IMG-10", "BL15I-VA-IMG-10", "BL15I-VA-IMG-10", "BL15I-VA-IMG-10", "BL15I-VA-IMG-10" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonpGroup.template" {
+file "digitelMpcIonpGroup.template" {
 pattern 
 	{ "device",                  "delay", "ionp1",            "ionp2",            "ionp3",            "ionp4",            "ionp5",            "ionp6",            "ionp7",            "ionp8"            }
 	{ "BL15I-VA-SPACE-10:IONPG", "4",     "BL15I-VA-IONP-10", "BL15I-VA-IONP-11", "BL15I-VA-IONP-12", "BL15I-VA-IONP-10", "BL15I-VA-IONP-10", "BL15I-VA-IONP-10", "BL15I-VA-IONP-10", "BL15I-VA-IONP-10" }

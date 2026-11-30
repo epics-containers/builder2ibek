@@ -173,7 +173,7 @@ pattern
 	{ "001",     "ty_40_5", "BL04I-VA-IMG-02", "3",       "0.01",       "2.7e-10",    "0.012",      "IMG02", "1e-05",       "Fast Valve I/L", "BL04I-VA-GAUGE-02:ILKSETSP:NOWRITE", "1.3e-05"    }
 }
 
-file "$(DIGITELMPC)/db/digitelMpc.template" {
+file "digitelMpc.template" {
 pattern 
 	{ "device",          "port",    "unit", "proto"            }
 	{ "BL04I-VA-MPC-01", "ty_40_2", "01",   "digitelMpc.proto" }
@@ -181,7 +181,7 @@ pattern
 	{ "BL04I-VA-MPC-03", "ty_40_4", "01",   "digitelMpc.proto" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonp.template" {
+file "digitelMpcIonp.template" {
 pattern 
 	{ "device",           "port",    "unit", "pump", "size", "sp1on", "sp1off", "sp2on", "sp2off", "alh",  "text",      "proto",            "disptext"  }
 	{ "BL04I-VA-IONP-01", "ty_40_2", "01",   "1",    "600",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
@@ -195,7 +195,7 @@ pattern
 	{ "BL04I-VA-IONP-12", "ty_40_2", "01",   "2",    "340",  "1e-07", "2e-07",  "1e-07", "2e-07",  "None", "$(device)", "digitelMpc.proto", "$(device)" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonpGroup.template" {
+file "digitelMpcIonpGroup.template" {
 pattern 
 	{ "device",            "delay", "ionp1",             "ionp2",            "ionp3",            "ionp4",            "ionp5",            "ionp6",            "ionp7",            "ionp8"            }
 	{ "BL04I-VA-GIONP-01", "10",    "BL04I-VA-IONP-01",  "BL04I-VA-IONP-02", "BL04I-VA-IONP-02", "BL04I-VA-IONP-02", "BL04I-VA-IONP-02", "BL04I-VA-IONP-02", "BL04I-VA-IONP-02", "BL04I-VA-IONP-02" }

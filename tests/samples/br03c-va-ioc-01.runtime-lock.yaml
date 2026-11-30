@@ -1,7 +1,7 @@
 version: 1
 patterns:
   mks937a:
-    version: 0.10.0
+    version: 0.12.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/auto_mks937aInterlock.pvi.device.yaml: sha256:a9ec22175ea716565c11172b2c454865653c577f3d2af9b9eeb38fc8123b4a1e
