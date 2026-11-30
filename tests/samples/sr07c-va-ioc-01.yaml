@@ -23,24 +23,25 @@ entities:
 
   - type: QPC.digitelQpc
     QPC: SR07A-VA-MPC-04
+    name: MPC_A_04
     port: MPC_A_04_PORT
 
   - type: QPC.digitelQpcIonp
     HV: 7000
+    QPC: MPC_A_04
     SIZE: 300
     SPLY: 1
     SPT: 1
     device: SR07A-VA-IONP-07
-    port: MPC_A_04_PORT
-    spoff: '1.0E-4'
-    spon: '1.0E-10'
+    spoff: 0.0001
+    spon: 1e-10
 
   - type: QPC.digitelQpcIonp
     HV: 7000
+    QPC: MPC_A_04
     SIZE: 300
     SPLY: 2
     SPT: 2
     device: SR07A-VA-IONP-08
-    port: MPC_A_04_PORT
-    spoff: '1.0E-4'
-    spon: '1.0E-10'
+    spoff: 0.0001
+    spon: 1e-10

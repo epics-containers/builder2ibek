@@ -843,7 +843,7 @@ MIXED_XML = """\
 \t<asyn.AsynIP name="VA_TSERV1_1" port="127.0.0.1:4001"/>
 \t<asyn.AsynIP name="VA_TSERV1_8" port="127.0.0.1:4008"/>
 \t<asyn.AsynIP name="VA_TSERV1_12" port="127.0.0.1:4012"/>
-\t<digitelMpc.digitelMpc device="BL08J-VA-MPC-01" name="MPC1" port="VA_TSERV1_1"/>
+\t<digitelSpc.digitelSpc device="BL08J-VA-SPC-01" name="SPC1" port="VA_TSERV1_1"/>
 \t<EdwardsScroll.EdwardsScroll P="BL08J-VA-SCROL-01" name="SCROLL1" port="VA_TSERV1_8"/>
 \t<EdwardsNextTurbo.EdwardsNextTurbo P="BL08J-VA-TURBO-01" name="TURBO1"
 \t\tport="VA_TSERV1_12"/>
@@ -853,8 +853,9 @@ MIXED_XML = """\
 
 @requires_support
 def test_mixed_vacuum_ioc(repo: Path, monkeypatch, tmp_path: Path):
-    """A trimmed BL08J-VA-IOC-02, planned with the pinned pattern libraries:
-    a vacuum image that builds digitelMpc and installs EdwardsScroll, so only
+    """A trimmed BL08J-VA-IOC-02, with digitelSpc, which has no pattern, in
+    place of its digitelMpc, planned with the pinned pattern libraries: a
+    vacuum image that builds digitelSpc and installs EdwardsScroll, so only
     EdwardsNextTurbo is added as a pattern."""
     from builder2ibek import vendor_patterns
 
@@ -889,7 +890,7 @@ def test_mixed_vacuum_ioc(repo: Path, monkeypatch, tmp_path: Path):
     kinds = {m.module: (m.kind, m.reason) for m in entry.modules}
     assert kinds["EdwardsNextTurbo"] == ("pattern", "")
     assert kinds["EdwardsScroll"] == ("build-time", "ghcr.io/org/ioc-vac:1 installs it")
-    assert kinds["digitelMpc"][0] == "build-time"
+    assert kinds["digitelSpc"][0] == "build-time"
     assert not [m for m in entry.modules if m.kind == "unresolved"]
 
 

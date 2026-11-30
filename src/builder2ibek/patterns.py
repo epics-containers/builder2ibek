@@ -98,7 +98,15 @@ _project_root = Path(__file__).parent.parent.parent
 # plan() needs only GENERIC_DIFFERS; this table records the other half of the
 # decision so that the tests can check it.
 ALIGNED: frozenset[str] = frozenset(
-    {"generic", "mks937a", "mks937b", "oxCryo", "strainGauge"}
+    {
+        "digitelMpc",
+        "generic",
+        "lakeshore336",
+        "mks937a",
+        "mks937b",
+        "oxCryo",
+        "strainGauge",
+    }
 )
 
 # A module with a generic model in neither table stays build-time: the pattern of
@@ -110,7 +118,6 @@ ALIGNED: frozenset[str] = frozenset(
 # is aligned with the generic model, and aligning one means moving it to ALIGNED.
 GENERIC_DIFFERS: frozenset[str] = frozenset(
     {
-        "digitelMpc",
         "lakeshore340",
         "leybold",
         "motomanNX100",
@@ -447,16 +454,18 @@ class PatternIndex:
             return f"{pattern.ref} has no model " + ", ".join(
                 f"{pattern.module}.{m}" for m in missing
             )
-        # ibek registers each entity's id in one global table, so start it empty
-        # and leave it empty: these entities are only being checked
-        clear_entity_model_ids()
-        for foreign in foreign_ids:
-            id_to_entity[foreign] = _ForeignEntity(foreign)  # type: ignore[assignment]
         try:
+            # making a model clears ibek's global id table, so make it first
+            ioc_model = self._ioc_model(pattern)
+            # ibek registers each entity's id in that table, so start it empty
+            # and leave it empty: these entities are only being checked
+            clear_entity_model_ids()
+            for foreign in foreign_ids:
+                id_to_entity[foreign] = _ForeignEntity(foreign)  # type: ignore[assignment]
             with warnings.catch_warnings():
                 # raised from inside ibek's Entity, not from anything here
                 warnings.simplefilter("ignore", PydanticDeprecatedSince211)
-                self._ioc_model(pattern)(
+                ioc_model(
                     ioc_name="validate",
                     description="validate",
                     entities=[dict(e) for e in entities],
@@ -513,7 +522,7 @@ class PatternIndex:
                 )
                 continue
             reason = self.default_conflicts(pattern, module_entities) or self.rejects(
-                pattern, module_entities
+                pattern, module_entities, self.foreign_ids(module_entities)
             )
             if reason:
                 plan.build_time[module] = reason

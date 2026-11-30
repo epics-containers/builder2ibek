@@ -205,7 +205,7 @@ pattern
 	{ "SR03A-VA-PIRG-04", "GCTLR_A_03_PORT", "5",       "0.01",        "120.0",      "0.0027",     "120.0",      "0.0027",     "1000.0",     "0.0026",     "0.011",      "0.009",     "Ion Pump I/L", "$(device):CTL:CONSTZERO" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpc.template" {
+file "digitelMpc.template" {
 pattern 
 	{ "device",          "port",          "unit", "proto"            }
 	{ "SR03S-VA-MPC-01", "MPC_S_01_PORT", "01",   "digitelMpc.proto" }
@@ -219,7 +219,7 @@ pattern
 	{ "SR03A-VA-MPC-08", "MPC_A_08_PORT", "01",   "digitelMpc.proto" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonp.template" {
+file "digitelMpcIonp.template" {
 pattern 
 	{ "device",           "port",          "unit", "pump", "size", "sp1on", "sp1off", "sp2on", "sp2off", "alh",  "text",      "proto",            "disptext"  }
 	{ "SR03S-VA-IONP-01", "MPC_S_01_PORT", "01",   "1",    "300",  "1e-10", "0.0001", "1e-10", "0.0001", "None", "$(device)", "digitelMpc.proto", "$(device)" }
@@ -270,7 +270,7 @@ pattern
 	{ "SR03C-VA-SPACE-01", "",     "SR03C-VA-GIONP-01", "SR03C-VA-GGAUG-01", "SR03C-VA-GIMG-01", "SR03C-VA-GPIRG-01", "SR03C-VA-GVALV-01" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcIonpGroup.template" {
+file "digitelMpcIonpGroup.template" {
 pattern 
 	{ "device",            "delay", "ionp1",             "ionp2",             "ionp3",             "ionp4",             "ionp5",             "ionp6",             "ionp7",             "ionp8"             }
 	{ "SR03S-VA-GIONP-01", "2",     "SR03S-VA-IONP-01",  "SR03S-VA-IONP-01",  "SR03S-VA-IONP-01",  "SR03S-VA-IONP-01",  "SR03S-VA-IONP-01",  "SR03S-VA-IONP-03",  "SR03S-VA-IONP-03",  "SR03S-VA-IONP-03"  }
@@ -318,7 +318,7 @@ pattern
 	{ "SR03C-VA-GRGA-01", "SR03S-VA-RGA-01", "SR03A-VA-RGA-01", "SR03A-VA-RGA-02", "SR03I-VA-RGA-01", "FE03I-VA-RGA-01", "BL03I-VA-RGA-01", "SR03S-VA-RGA-01", "SR03S-VA-RGA-01" }
 }
 
-file "$(DIGITELMPC)/db/digitelMpcTspGroup.template" {
+file "digitelMpcTspGroup.template" {
 pattern 
 	{ "device",           "tsp1",            "tsp2",            "tsp3",            "tsp4",            "tsp5",            "tsp6",            "tsp7",            "tsp8"            }
 	{ "SR03C-VA-GTSP-01", "SR03I-VA-TSP-01", "SR03I-VA-TSP-01", "SR03I-VA-TSP-01", "SR03I-VA-TSP-02", "SR03I-VA-TSP-02", "SR03I-VA-TSP-02", "SR03I-VA-TSP-02", "SR03I-VA-TSP-02" }

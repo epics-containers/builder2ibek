@@ -1,6 +1,6 @@
 """
 Converters for accelerator vacuum IOCs: mks937a templates that the XML names as
-builder auto_ classes, QPC ion pumps in the shapes of the QPC runtime pattern,
+builder auto_ classes, QPC ion pumps referring to their controllers by name,
 and raw EtherIP ao records, which become ether_ip.ao.
 """
 
@@ -22,16 +22,14 @@ XML = """<?xml version="1.0" ?>
     img8="SR99C-VA-IMG-08" img9="SR99C-VA-IMG-09" nimgs="10"/>
   <mks937a.auto_mks937aPirgDummy device="SR99C-VA-PIRG-99"/>
   <asyn.AsynIP name="MPC_A_04_PORT" port="127.0.0.1:7006"/>
-  <QPC.digitelQpcIonp HV="7000" QPC="MPC_A_04" SIZE="300" SPLY="1" SPT="1"
-    device="SR99A-VA-IONP-07" name="IONP_A_7" spoff="1.0E-4" spon="1.0E-10"/>
   <QPC.digitelQpc QPC="SR99A-VA-MPC-04" name="MPC_A_04" port="MPC_A_04_PORT"
     unit="a"/>
   <QPC.digitelQpc QPC="SR99A-VA-MPC-05" name="MPC_A_05" port="MPC_A_04_PORT"/>
+  <QPC.digitelQpcIonp HV="7000" QPC="MPC_A_04" SIZE="300" SPLY="1" SPT="1"
+    device="SR99A-VA-IONP-07" name="IONP_A_7" spoff="1.0E-4" spon="1.0E-10"/>
   <QPC.digitelQpcIonp HV="5000" QPC="MPC_A_05" SPLY="2" SPT="2"
     alh="SR99A" device="SR99A-VA-IONP-08" name="IONP_A_8" spoff="1e-5"
     spon="1e-9"/>
-  <QPC.digitelQpcIonp QPC="MPC_NONE" SPLY="1" SPT="1"
-    device="SR99A-VA-IONP-09" spoff="1e-5" spon="1e-9"/>
   <ether_ip.EtherIPInit device="SR99C-VA-VLVCC-01" ip="127.0.0.1"
     name="VLVCC_01.INFO" port="VLVCC_01_EIP"/>
   <records.ao DRVH="3000" DRVL="-10" DTYP="EtherIP" EGU="mm"
@@ -80,31 +78,27 @@ def test_mks937a_auto_templates_use_the_named_models(tmp_path: Path):
     assert dummy == {"type": "mks937a.mks937aPirgDummy", "device": "SR99C-VA-PIRG-99"}
 
 
-def test_qpc_controller_drops_name(tmp_path: Path):
+def test_qpc_controller_keeps_name(tmp_path: Path):
     entities, _ = _convert(tmp_path)
     first, second = _by_type(entities, "QPC.digitelQpc")
-    assert "name" not in first
-    assert first["unit"] == "0A"
+    assert first["name"] == "MPC_A_04"
+    assert first["unit"] == "a"
+    assert second["name"] == "MPC_A_05"
     assert "unit" not in second
 
 
-def test_qpc_ion_pump_takes_its_controllers_port_and_unit(tmp_path: Path):
-    entities, warnings = _convert(tmp_path)
-    first, second, orphan = _by_type(entities, "QPC.digitelQpcIonp")
-    # the controller comes after the pump in the XML
-    assert first["port"] == "MPC_A_04_PORT"
-    assert first["unit"] == "0A"
-    assert first["spon"] == "1.0E-10"
-    assert first["spoff"] == "1.0E-4"
-    for pump in (first, second, orphan):
-        assert "QPC" not in pump
+def test_qpc_ion_pump_refers_to_its_controller(tmp_path: Path):
+    entities, _ = _convert(tmp_path)
+    first, second = _by_type(entities, "QPC.digitelQpcIonp")
+    assert first["QPC"] == "MPC_A_04"
+    assert first["spon"] == 1.0e-10
+    assert first["spoff"] == 1.0e-4
+    assert second["QPC"] == "MPC_A_05"
+    assert second["alh"] == "SR99A"
+    for pump in (first, second):
         assert "name" not in pump
-        assert "alh" not in pump
-    assert second["port"] == "MPC_A_04_PORT"
-    assert "unit" not in second
-    assert second["spon"] == "1e-9"
-    assert "port" not in orphan
-    assert any("SR99A-VA-IONP-09 names no digitelQpc" in w for w in warnings)
+        assert "port" not in pump
+        assert "unit" not in pump
 
 
 def test_ether_ip_ao(tmp_path: Path):

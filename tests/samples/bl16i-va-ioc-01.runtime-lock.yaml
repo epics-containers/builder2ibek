@@ -1,7 +1,32 @@
 version: 1
 patterns:
+  digitelMpc:
+    version: 0.12.0
+    source: github.com/epics-containers/ibek-runtime-streamdevice
+    files:
+      config/digitelMpc.ibek.support.yaml: sha256:d84c9ec62a9ef474ca73860c29575ef5c6478ec3b1a438c6b2e3d98fb6035309
+      config/digitelMpc.proto: sha256:33f743e9b35ba1e6a39ce8228187a2ab94b927136eeb6ba90637644b444eee80
+      config/digitelMpc.pvi.device.yaml: sha256:eb617742ec7e87670bf09c0e6acc8f9bff624490b5103c4ee3ee3825c2810d9d
+      config/digitelMpc.template: sha256:1b463394522054e85ac7576c665d9fe135d2f6808c1bb839eacd8b503aee8881
+      config/digitelMpcIonp.pvi.device.yaml: sha256:3fa26eaa340429482ce423a61c42c805550ffdff5e66fbbb02ed8f34aedceaa6
+      config/digitelMpcIonp.template: sha256:51d5d33f39ff216823396cecd1bff37d881cb04db468d32fbae331a72dcb9c51
+      config/digitelMpcIonpGroup.pvi.device.yaml: sha256:43b8b92f323d45a38de3bdd76658d169fcad479a90a2e8f1229dc095b656b5cf
+      config/digitelMpcIonpGroup.template: sha256:a57e4005115f858228d70f4b3954928e977983b6077736cd7e89d9361d598d1f
+      config/digitelMpcIonpSps.pvi.device.yaml: sha256:d28cbf532f39f435415b77efbe35bcb066e1cbd171572f559145e8cf777ed0fb
+      config/digitelMpcIonpSps.template: sha256:d2e0f50748a8ad09cb299fb0b13690dbe1a0417107015c7bda5b2473523d3735
+      config/digitelMpcTsp.pvi.device.yaml: sha256:58294bb53862b88785e9c5ffddb38be8194d4ee27b119c48597e8a9da8285fca
+      config/digitelMpcTsp.template: sha256:f25c3992857eb7f97173603281267a09f49aeef1401020610fdd58ac9de969bb
+      config/digitelMpcTspDummy.pvi.device.yaml: sha256:eaa91a6fe756cf05990d757eceb9d587a14229ea74aa66fc663eed6e1a7110f2
+      config/digitelMpcTspDummy.template: sha256:3383955a39db856a0646e5c69dd2919a1066abf2e5c969f1725a3c286b646a25
+      config/digitelMpcTspGroup.pvi.device.yaml: sha256:2a25b4fa9b5bdf538689dfd54e29fa3986ec73f70de563c7c75371d9e4be7877
+      config/digitelMpcTspGroup.template: sha256:331b23724b085866b29442e9b872b894865899f49c04eef77a7823752c002fc6
+      config/digitelMpcq.proto: sha256:a28dcb52b0e150f0950386f8826c7b515007b9c6a8bbc794eb1b94b432489ee6
+      config/digitelMpcqTsp.pvi.device.yaml: sha256:1c1435c8baa34d8dc7efd8db3c81ca238ca1ec9e759c8a12c00ebaf5c7fb70f9
+      config/digitelMpcqTsp.template: sha256:0224082fb485c5a444552e3262e0dec445859be9cdac16bc5285dcf710047e89
+      config/dummyIonp.pvi.device.yaml: sha256:6edd98aad31a0f5b050e750c6ffe6ab965e7e603487bb879f9555dba0d09f732
+      config/dummyIonp.template: sha256:d1c7bce5f970c8eeefe1a87a91e79d9f8bb62d8d6969c6d32a5a5ae1af422b09
   mks937a:
-    version: 0.10.0
+    version: 0.12.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/auto_mks937aInterlock.pvi.device.yaml: sha256:a9ec22175ea716565c11172b2c454865653c577f3d2af9b9eeb38fc8123b4a1e
@@ -34,7 +59,7 @@ patterns:
       config/mks937aPlogADC.template: sha256:83556df88278fe7fcf634bb1f545e26724572e1f6e9eb950a00831f4e06c3bbd
       config/mks937aPlogEGU.template: sha256:0df81c52e1975535019ad8d371468d8bc8d0a36e2db1e3bce14e6b09e589646e
   mks937b:
-    version: 0.10.0
+    version: 0.12.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/auto_mks937bHcg.pvi.device.yaml: sha256:3892829b38bb5fe0a891d2a67e5d2d73197f33c788552cd8720fb0b885e5ad13

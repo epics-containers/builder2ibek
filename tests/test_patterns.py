@@ -9,7 +9,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from ibek.ioc import clear_entity_model_ids
+from ibek.ioc import clear_entity_model_ids, id_to_entity
 from ibek.pattern_cmds.sources import DEFAULT_LIBRARIES
 from ibek.render import Render
 from ibek.render_db import RenderDb
@@ -19,6 +19,7 @@ from ruamel.yaml import YAML
 from builder2ibek import patterns
 from builder2ibek.builder import Builder
 from builder2ibek.convert import dispatch
+from builder2ibek.converters import leybold
 from builder2ibek.patterns import (
     ALIGNED,
     GENERIC_DIFFERS,
@@ -28,6 +29,7 @@ from builder2ibek.patterns import (
     Pattern,
     PatternIndex,
     PatternIndexError,
+    _ForeignEntity,
     is_beamline_module,
     latest_tag,
     pattern_index,
@@ -380,7 +382,6 @@ def _convert(xml: Path) -> list[dict]:
 # Fixtures that fail against the pinned library release: the exact failure, and
 # the change that fixes it. Each is strict, so it fails once the pin moves to a
 # release with the fix; then drop it from here.
-_SD = "https://github.com/epics-containers/ibek-runtime-streamdevice/pull/"
 _RS = "https://github.com/epics-containers/ibek-runtime-support/issues/"
 XFAIL: dict[str, tuple[str, str]] = {
     "BL21I": (
@@ -389,77 +390,25 @@ XFAIL: dict[str, tuple[str, str]] = {
         "still on 3-11",
         f"{_RS}15",
     ),
-    "caenN1470": (
-        "no model caenN1470.caenN1470, only the private _caenN1470 helpers",
-        f"{_SD}60, released in 0.12.0",
-    ),
-    "chillax": (
-        "chillax.chillaxController loads no records",
-        f"{_SD}58, released in 0.12.0",
-    ),
-    "d2afe": (
-        "no model d2afe.d2afe; d2afe needs compiled code",
-        f"{_SD}58, released in 0.12.0, which removes the pattern: drop this "
-        "fixture when the pin moves",
-    ),
-    "digitelMpc": (
-        "digitelMpc.digitelMpc rejects name (extra input)",
-        f"{_SD}56, released in 0.12.0; its port then refers to an asyn port, "
-        "which this fixture does not define",
-    ),
-    "keithley2400": (
-        'Keithley2400.SCAN is an int; builder XMLs pass SCAN=".1"',
-        f"{_SD}57, released in 0.12.0",
-    ),
-    "Keithley6487": (
-        'Keithley6487.A is required; builder XMLs set A="", which is dropped',
-        f"{_SD}57, released in 0.12.0",
-    ),
-    "keysightLCR": (
-        'keysightLCR.SCAN is an int; builder XMLs pass SCAN=".1"',
-        f"{_SD}57, released in 0.12.0",
-    ),
-    "knauer": (
-        "no model knauer.PumpAndValve",
-        f"{_SD}57, released in 0.12.0, which adds it with no records: list it "
-        "in RENDERS_NOTHING when the pin moves",
-    ),
-    "lakeshore331": (
-        "lakeshore331.ONOFFDEFAULT is an int; builder XMLs pass 'OFF'",
-        f"{_SD}57, released in 0.12.0",
-    ),
     "lakeshore340": (
-        "lakeshore340.lakeshore340 rejects name (extra input)",
-        f"{_SD}56, released in 0.12.0; TEMPSCAN then still converts as an int, "
-        "because ibek-support's generic model has it as an int, and nothing "
-        "tracks changing that",
-    ),
-    "leybold": (
-        "leybold.read_write_floatE_floatE requires DRVH, which centerOne.xml "
-        "leaves empty (the converter reads centerOne.xml from /dls_sw, absent "
-        "in CI, where it fails as well)",
-        f"{_SD}56, released in 0.12.0; leybold.center_one_gui then loads no "
-        "records and belongs in RENDERS_NOTHING",
+        "lakeshore340.TEMPSCAN is a str, but converts as an int, because "
+        "ibek-support's generic model has it as an int",
+        "changing that model; nothing tracks it",
     ),
     "motomanNX100": (
         "no models motomanNX100.auto_BL11I_barcode, auto_BL11I_robot_interlocks",
         "moving those templates to the BL11I pattern of ibek-runtime-support; "
         "nothing tracks it",
     ),
-    "PIpiezo": (
-        "no model PIpiezo.auto_actuatorcallback (imported from PIpiezo 1-23)",
-        f"{_SD}57, released in 0.12.0",
-    ),
-    "yaskawaBARTRobot": (
-        "yaskawaBARTRobot.BARTRobot requires CUR_COLUMN_VAR_NUM (I22-only "
-        "release); yaskawaBARTRobot needs compiled code",
-        f"{_SD}58, released in 0.12.0, which removes the pattern: drop this "
-        "fixture when the pin moves",
-    ),
 }
 
 # Models that load no records by design: they only give a screen
-RENDERS_NOTHING: frozenset[str] = frozenset()
+RENDERS_NOTHING: frozenset[str] = frozenset(
+    {"knauer.PumpAndValve", "leybold.center_one_gui"}
+)
+
+# Fixtures whose converter reads a file from /dls_sw, which CI does not have
+NEEDS_DLS_SW: dict[str, Path] = {"leybold": leybold.TEMPLATE_PATH}
 
 
 def _fixture_params() -> list:
@@ -467,13 +416,25 @@ def _fixture_params() -> list:
         pytest.param(
             fixture,
             id=fixture.stem,
-            marks=[
-                pytest.mark.xfail(
-                    strict=True, reason="; fixed by ".join(XFAIL[fixture.stem])
-                )
-            ]
-            if fixture.stem in XFAIL
-            else [],
+            marks=(
+                [
+                    pytest.mark.xfail(
+                        strict=True, reason="; fixed by ".join(XFAIL[fixture.stem])
+                    )
+                ]
+                if fixture.stem in XFAIL
+                else []
+            )
+            + (
+                [
+                    pytest.mark.skipif(
+                        not NEEDS_DLS_SW[fixture.stem].exists(),
+                        reason=f"needs {NEEDS_DLS_SW[fixture.stem]}",
+                    )
+                ]
+                if fixture.stem in NEEDS_DLS_SW
+                else []
+            ),
         )
         for fixture in sorted(FIXTURES.glob("*.xml"))
     ]
@@ -483,12 +444,15 @@ def _renders_nothing(
     index: PatternIndex, pattern: Pattern, entities: list[Mapping[str, Any]]
 ) -> list[str]:
     """The types of the entities that load no records and run no commands."""
+    ioc_model = index._ioc_model(pattern)
     clear_entity_model_ids()
+    for foreign in index.foreign_ids(entities):
+        id_to_entity[foreign] = _ForeignEntity(foreign)  # type: ignore[assignment]
     try:
         with warnings.catch_warnings():
             # raised from inside ibek's Entity, as in PatternIndex.rejects
             warnings.simplefilter("ignore", PydanticDeprecatedSince211)
-            ioc = index._ioc_model(pattern)(
+            ioc = ioc_model(
                 ioc_name="validate",
                 description="validate",
                 entities=[dict(e) for e in entities],
@@ -579,6 +543,14 @@ def test_plan_differing_module_stays_build_time(index: PatternIndex, module: str
     plan = index.plan([{"type": f"{module}.{model}"}])
     assert plan.patterns == []
     assert "differs from the generic model" in plan.build_time[module]
+
+
+def test_rejects_keeps_foreign_ids_while_making_the_model(index: PatternIndex):
+    # making a pattern's model clears ibek's id table: the first check of a
+    # module must still see the ids of other modules its entities refer to
+    index._ioc_models.pop("digitelMpc", None)
+    mpc = {"type": "digitelMpc.digitelMpc", "device": "X", "name": "M", "port": "P"}
+    assert index.rejects(index.patterns["digitelMpc"], [mpc], {"P"}) == ""
 
 
 def test_plan_rejected_entity_keeps_the_module_build_time(index: PatternIndex):
