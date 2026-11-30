@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.8.1.dev9+g9680612dc documentation</title>
+    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.8.1.dev12+g4d0d1dd26 documentation</title>
   
   
   
@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=afed052d"></script>
+    <script src="../_static/documentation_options.js?v=39b4dd18"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -615,7 +615,11 @@ them xml2yaml warns once and uses every pattern. When the <code class="docutils 
 <code class="docutils literal notranslate"><span class="pre">services/&lt;ioc&gt;/config/ioc.yaml</span></code> in a services repo, xml2yaml adds each pattern
 with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span> <span class="pre">&lt;library&gt;:&lt;module&gt;&#64;&lt;tag&gt;</span> <span class="pre">services/&lt;ioc&gt;</span></code>,
 which writes the pattern files under <code class="docutils literal notranslate"><span class="pre">config/</span></code>, <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code>,
-<code class="docutils literal notranslate"><span class="pre">ioc.schema.json</span></code> and the <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header.</p>
+<code class="docutils literal notranslate"><span class="pre">ioc.schema.json</span></code> and the <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header. In a services repo the
+<code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header always names the instance’s own <code class="docutils literal notranslate"><span class="pre">../ioc.schema.json</span></code>,
+whether or not a pattern is added. That is the header the services repo’s
+<code class="docutils literal notranslate"><span class="pre">ibek-ioc-schema</span></code> pre-commit hook writes whenever it can generate the schema;
+when it cannot (no published schema for the image), it leaves the header alone.</p>
 <p>A beamline module, one named <code class="docutils literal notranslate"><span class="pre">BL&lt;nn&gt;&lt;x&gt;</span></code> such as <code class="docutils literal notranslate"><span class="pre">BL21I</span></code> (not <code class="docutils literal notranslate"><span class="pre">BL15I-BUILDER</span></code>
 or <code class="docutils literal notranslate"><span class="pre">I19Server</span></code>), is never compiled into a generic IOC, so it comes only from
 its pattern in ibek-runtime-support, whatever generic model <code class="docutils literal notranslate"><span class="pre">ibek-support-dls</span></code>
@@ -696,8 +700,7 @@ and <code class="docutils literal notranslate"><span class="pre">ibek</span> <sp
 GitLab server is listed in <code class="docutils literal notranslate"><span class="pre">IBEK_GITLAB_HOSTS</span></code>, a comma-separated list of
 <code class="docutils literal notranslate"><span class="pre">host[:port]</span></code> entries (a bare host means HTTPS on port 443; in a GitLab CI job
 ibek also adds <code class="docutils literal notranslate"><span class="pre">CI_SERVER_HOST</span></code> itself), with a token in
-<code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> for a private project. Without it every pattern is added and the
-<code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> keeps the default schema header.</p>
+<code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> for a private project. Without it every pattern is added.</p>
 <p>A pattern already in <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code> is left at its locked version; move it
 with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">update</span></code>. Any other <code class="docutils literal notranslate"><span class="pre">--yaml</span></code> path only lists the patterns and
 the image. <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_PATTERN_TAG</span></code>, <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_SUPPORT_PATTERN_TAG</span></code> and
@@ -745,7 +748,14 @@ the <code class="docutils literal notranslate"><span class="pre">$schema</span><
 <p class="admonition-title">Important</p>
 <p>You will need to update the schema when you have made changes — see <a class="reference internal" href="#schema-update"><span class="std std-ref">6. Updating the schema</span></a>.</p>
 </div>
-<p>For schema validation to work your <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> should have the following header:</p>
+<p>For schema validation to work your <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> needs a schema header. Inside a
+services-repo instance (<code class="docutils literal notranslate"><span class="pre">services/&lt;ioc&gt;/config/ioc.yaml</span></code>) it names the
+instance’s own schema, which the services repo’s <code class="docutils literal notranslate"><span class="pre">ibek-ioc-schema</span></code> pre-commit
+hook generates; xml2yaml writes this header there:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># yaml-language-server: $schema=../ioc.schema.json</span>
+</pre></div>
+</div>
+<p>Outside an instance it names the global schema, which <code class="docutils literal notranslate"><span class="pre">./update-schema</span></code> builds:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="c1"># yaml-language-server: $schema=/epics/ibek-defs/ioc.schema.json</span>
 </pre></div>
 </div>
