@@ -390,11 +390,6 @@ XFAIL: dict[str, tuple[str, str]] = {
         "still on 3-11",
         f"{_RS}15",
     ),
-    "lakeshore340": (
-        "lakeshore340.TEMPSCAN is a str, but converts as an int, because "
-        "ibek-support's generic model has it as an int",
-        "changing that model; nothing tracks it",
-    ),
     "motomanNX100": (
         "no models motomanNX100.auto_BL11I_barcode, auto_BL11I_robot_interlocks",
         "moving those templates to the BL11I pattern of ibek-runtime-support; "

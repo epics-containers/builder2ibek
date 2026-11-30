@@ -101,7 +101,6 @@ ALIGNED: frozenset[str] = frozenset(
     {
         "digitelMpc",
         "generic",
-        "lakeshore336",
         "mks937a",
         "mks937b",
         "oxCryo",
@@ -118,7 +117,6 @@ ALIGNED: frozenset[str] = frozenset(
 # is aligned with the generic model, and aligning one means moving it to ALIGNED.
 GENERIC_DIFFERS: frozenset[str] = frozenset(
     {
-        "lakeshore340",
         "leybold",
         "motomanNX100",
     }
