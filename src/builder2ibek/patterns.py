@@ -669,15 +669,28 @@ def generic_modules(root: Path = _project_root) -> frozenset[str]:
 
 
 def _clone(library: str, tag: str) -> Path:
-    """Shallow-clone one library at a tag; returns its checkout, removed at
-    exit (an index reads support YAMLs as it needs them)."""
+    """Shallow-clone one library at a tag or commit; returns its checkout,
+    removed at exit (an index reads support YAMLs as it needs them)."""
     url = DEFAULT_LIBRARIES[library]
     clone = tempfile.mkdtemp(prefix=f"{library}-")
     atexit.register(shutil.rmtree, clone, ignore_errors=True)
-    result = git("clone", "--quiet", "--depth", "1", "--branch", tag, url, cwd=clone)
-    if result.returncode != 0:
-        raise PatternIndexError(f"cannot clone {url} at {tag}: {result.stderr.strip()}")
-    return Path(clone) / library
+    checkout = Path(clone) / library
+    if re.fullmatch(r"[0-9a-f]{40}", tag):
+        # git clone --branch takes no commit
+        steps: list[tuple[str, ...]] = [
+            ("init", "--quiet", str(checkout)),
+            ("-C", str(checkout), "fetch", "--quiet", "--depth", "1", url, tag),
+            ("-C", str(checkout), "checkout", "--quiet", "FETCH_HEAD"),
+        ]
+    else:
+        steps = [("clone", "--quiet", "--depth", "1", "--branch", tag, url)]
+    for args in steps:
+        result = git(*args, cwd=clone)
+        if result.returncode != 0:
+            raise PatternIndexError(
+                f"cannot clone {url} at {tag}: {result.stderr.strip()}"
+            )
+    return checkout
 
 
 def _index_library(library: str, tag_env: str) -> PatternIndex:
@@ -691,8 +704,8 @@ def _index_library(library: str, tag_env: str) -> PatternIndex:
 
 @cache
 def library_release(library: str, tag: str) -> PatternIndex:
-    """Every pattern of one release of a library, cloned once per process:
-    what an image whose ``ibek pattern install`` pins that release installs.
+    """Every pattern of a library at a release tag or commit, cloned once per
+    process: what an image whose submodule of the library pins it installs.
     Raises PatternIndexError when it cannot be cloned or read, and KeyError
     for a library ibek does not know."""
     return PatternIndex(_clone(library, tag), tag, library)

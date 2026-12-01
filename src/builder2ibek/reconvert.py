@@ -263,7 +263,8 @@ def validate_configs(
     nothing outside the tempdirs is written. The schema is this checkout's
     ibek-support*, as ``./update-schema`` builds it, plus the support YAMLs the
     config vendors. ``support_yamls`` adds, per IOC, those its image has
-    besides: the runtime patterns it installs with ``ibek pattern install``.
+    besides: the runtime patterns it copies from its ibek-runtime-streamdevice
+    submodule.
     They go into the copy of the config, in :data:`IMAGE_DEFS`. Returns one
     ``{"ioc_name", "status": "ok" | "fail", "stderr"?}`` per config.
     """

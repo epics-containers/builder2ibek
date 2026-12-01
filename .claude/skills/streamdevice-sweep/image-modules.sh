@@ -12,6 +12,9 @@
 #   * `ansible.sh <name> --tags ...` is a PARTIAL run - a build-stage tool
 #     (`vdct`), not a support module. Excluded.
 #   * `ansible.sh ioc` is the generic IOC's own source. Excluded.
+#   * `ansible.sh <name>` of a folder the Dockerfile COPYs from
+#     `ibek-runtime-streamdevice/` installs that runtime pattern, not a compiled
+#     module. Excluded.
 #   * if ARG DEVELOPER points at another ioc-* image, that image's modules are
 #     also present and this script says so rather than guessing.
 set -euo pipefail
@@ -20,11 +23,14 @@ REPO=${1:-/workspaces/ioc-streamdevice}
 DF=$REPO/Dockerfile
 [ -f "$DF" ] || { echo "no Dockerfile at $DF" >&2; exit 1; }
 
+patterns=$(sed -nE 's#^[[:space:]]*COPY[[:space:]]+ibek-runtime-streamdevice/([^/[:space:]]+).*#\1#p' "$DF")
+
 grep -E '^[[:space:]]*RUN[[:space:]]+ansible\.sh[[:space:]]' "$DF" |
     sed -E 's/^[[:space:]]*RUN[[:space:]]+ansible\.sh[[:space:]]+//' |
     while read -r name rest; do
         case "$rest" in *--tags*) continue ;; esac
         [ "$name" = ioc ] && continue
+        grep -qxF "$name" <<<"$patterns" && continue
         echo "$name"
     done | sort -u
 

@@ -620,68 +620,85 @@ def test_apply_takes_the_conversion_module_report(repo: Path, monkeypatch):
     assert entry.warnings == [warning]
 
 
+COMMIT = "9597918ca4a752c5df11f5f50ad5312f389778df"
+
+
 class Release:
-    """A library release faked for library_release."""
+    """A library commit faked for library_release."""
 
     def __init__(self, library: str, tag: str):
-        models = {
-            # a model added after 0.8.1 is not installed by an image pinning it
-            "EdwardsScroll": {"Scroll"} if tag == "0.8.1" else {"Scroll", "New"},
-            "QPC": {"QPC"},
-        }
+        assert (library, tag) == ("ibek-runtime-streamdevice", COMMIT)
+        models = {"EdwardsScroll": {"Scroll"}, "QPC": {"QPC"}}
         self.patterns = {
             m: Pattern(library, m, tag, frozenset(names), XML)
             for m, names in models.items()
         }
 
 
-def test_gitlab_candidate_adds_the_patterns_it_installs(monkeypatch):
-    """ibek pattern install in the Dockerfile, from a --list file or on the
-    line, also across line continuations, installs patterns whose types, at the
-    release each pins, the image then has."""
-    dockerfile = (
-        "RUN ansible.sh asyn\n"
-        "COPY runtime-patterns.txt runtime-patterns.txt\n"
-        "RUN ibek pattern install --list=runtime-patterns.txt\n"
-        "RUN ibek pattern install \\\n"
-        "    ibek-runtime-streamdevice:QPC@0.8.1 --frobnicate \\\n"
-        "    && echo done\n"
-    )
-    listed = (
-        "# patterns this image installs\n"
-        "ibek-runtime-streamdevice:EdwardsScroll@0.8.1\n"
-        "ibek-runtime-streamdevice:NotIndexed@0.8.1  # no such pattern\n"
-        "QPC@0.8.1\n"
-        "elsewhere:QPC@0.8.1\n"
-    )
+def _vac_gitlab(dockerfile: str):
+    """A _gitlab_get of a generic IOC whose release 2026.1.1 has ``dockerfile``
+    and pins its ibek-runtime-streamdevice submodule at COMMIT."""
 
     def get(host, path):
         if "releases" in path:
             return json.dumps({"tag_name": "2026.1.1"}).encode()
-        if "runtime-patterns.txt" in path:
-            assert "ref=2026.1.1" in path
-            return listed.encode()
+        assert "ref=2026.1.1" in path
+        if "repository/tree" in path:
+            return json.dumps(
+                [
+                    {"type": "tree", "id": "1", "path": "ioc"},
+                    {"type": "commit", "id": "2", "path": "ibek-support"},
+                    {
+                        "type": "commit",
+                        "id": COMMIT,
+                        "path": "ibek-runtime-streamdevice",
+                    },
+                ]
+            ).encode()
+        assert "Dockerfile" in path
         return dockerfile.encode()
 
-    monkeypatch.setattr(b2y, "_gitlab_get", get)
+    return get
+
+
+def test_gitlab_candidate_adds_the_patterns_it_copies(monkeypatch):
+    """Each pattern folder the Dockerfile copies from its ibek-runtime-streamdevice
+    submodule is installed, with the types of its models at the commit the
+    submodule pins; its ansible.sh line builds no compiled module."""
+    dockerfile = (
+        "WORKDIR ${SOURCE_FOLDER}/ibek-support\n"
+        "COPY ibek-support/asyn/ asyn/\n"
+        "RUN ansible.sh asyn\n"
+        "WORKDIR ${SOURCE_FOLDER}/ibek-runtime-streamdevice\n"
+        "COPY ibek-runtime-streamdevice/EdwardsScroll EdwardsScroll\n"
+        "RUN ansible.sh EdwardsScroll\n"
+        "COPY ibek-runtime-streamdevice/QPC/ QPC\n"
+        "RUN ansible.sh QPC\n"
+        "COPY ibek-runtime-streamdevice/NotIndexed NotIndexed\n"
+        "RUN ansible.sh NotIndexed\n"
+    )
+    monkeypatch.setattr(b2y, "_gitlab_get", _vac_gitlab(dockerfile))
     monkeypatch.setattr(b2y, "library_release", Release)
-    monkeypatch.setattr(b2y, "support_models", lambda: {})
+    # a compiled model of the same name is not what the image builds
+    monkeypatch.setattr(
+        b2y,
+        "support_models",
+        lambda: {"asyn": frozenset({"asyn.Port"}), "QPC": frozenset({"QPC.Old"})},
+    )
     generic = b2y.GenericImage("g/ioc-vac", "reg/ioc-vac", gitlab="gitlab.example")
 
     got = b2y._gitlab_candidate(generic, BASE)
 
-    assert got.types == BASE | {"EdwardsScroll.Scroll", "QPC.QPC"}
+    assert got.types == BASE | {"asyn.Port", "EdwardsScroll.Scroll", "QPC.QPC"}
     assert [(p.module, p.version) for p in got.installed] == [
-        ("EdwardsScroll", "0.8.1"),
-        ("QPC", "0.8.1"),
+        ("EdwardsScroll", COMMIT),
+        ("QPC", COMMIT),
     ]
     assert not got.failed
     assert got.warnings == [
-        "ibek pattern install: unknown option --frobnicate",
-        "installed pattern ibek-runtime-streamdevice:NotIndexed@0.8.1: "
-        "ibek-runtime-streamdevice 0.8.1 has no pattern NotIndexed, not matched",
-        "installed pattern 'QPC@0.8.1' is not library:module@version: not matched",
-        "installed pattern elsewhere:QPC@0.8.1: unknown library elsewhere, not matched",
+        "copied pattern ibek-runtime-streamdevice/NotIndexed: "
+        "ibek-runtime-streamdevice 9597918ca4a7 has no pattern NotIndexed, "
+        "not matched"
     ]
 
 
@@ -690,26 +707,20 @@ def test_plan_lists_the_image_warnings(repo: Path, monkeypatch, capsys):
         b2y.GenericImage("org/ioc-all", "ghcr.io/org/ioc-all"),
         ALL,
         frozenset(),
-        warnings=["installed pattern x: not matched"],
+        warnings=["copied pattern x: not matched"],
     )
     monkeypatch.setattr(b2y, "candidates", lambda: (cand,))
     b2y.beamline2yaml_cli("BL11I", repo)
     out = capsys.readouterr().out
-    assert f"generic IOC warnings:\n  {ALL}: installed pattern x: not matched" in out
+    assert f"generic IOC warnings:\n  {ALL}: copied pattern x: not matched" in out
 
 
 def test_gitlab_candidate_fails_without_the_pattern_library(monkeypatch):
-    def get(host, path):
-        if "releases" in path:
-            return json.dumps({"tag_name": "1"}).encode()
-        if path.endswith("ref=1") and "Dockerfile" in path:
-            return b"RUN ibek pattern install ibek-runtime-streamdevice:QPC@0.8.1\n"
-        raise AssertionError(path)
-
     def no_clone(library, tag):
         raise OSError("clone timed out")
 
-    monkeypatch.setattr(b2y, "_gitlab_get", get)
+    dockerfile = "COPY ibek-runtime-streamdevice/QPC QPC\nRUN ansible.sh QPC\n"
+    monkeypatch.setattr(b2y, "_gitlab_get", _vac_gitlab(dockerfile))
     monkeypatch.setattr(b2y, "library_release", no_clone)
     generic = b2y.GenericImage("g/ioc-vac", "reg/ioc-vac", gitlab="gitlab.example")
 
