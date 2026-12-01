@@ -342,8 +342,8 @@ pumps' `name`. `xml2yaml` adds the pattern with `ibek pattern add`.
 Some mks937a releases expose `mks937aImgMean`, `mks937aImgGroup`,
 `mks937aPirgGroup`, `mks937aGaugeGroup`, `mks937aImgDummy` and
 `mks937aPirgDummy` only as builder `auto_` classes. The converter maps each to
-the `ibek-support/mks937a` model of the template's name, which has the same
-parameters.
+the `ibek-runtime-streamdevice/mks937a` pattern model of the template's name,
+which has the same parameters.
 
 ## `records` — EtherIP `ao` records convert; the rest go to `records.db`
 

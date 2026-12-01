@@ -55,9 +55,7 @@ ENTITIES = [
 ]
 SCHEMAS = {
     RUNTIME: frozenset({"asyn.AsynIP", "epics.EpicsEnvSet"}),
-    VAC: frozenset(
-        {"asyn.AsynIP", "digitelMpc.digitelMpc", "EdwardsScroll.EdwardsScroll"}
-    ),
+    VAC: frozenset({"asyn.AsynIP", "rgamv2.rgamv2", "EdwardsScroll.EdwardsScroll"}),
 }
 
 
@@ -160,7 +158,7 @@ def test_pattern_only_gets_the_runtime_image(tmp_path: Path, ibek, image: str):
 
 def test_mixed_skips_patterns_the_image_installs(tmp_path: Path, ibek):
     instance = _instance(tmp_path, VAC)
-    entities = [*ENTITIES, {"type": "digitelMpc.digitelMpc", "name": "m"}]
+    entities = [*ENTITIES, {"type": "rgamv2.rgamv2", "name": "m"}]
 
     report = add_patterns(entities, instance / "config" / "ioc.yaml")
 
@@ -250,7 +248,7 @@ def test_unreadable_values_yaml_is_a_warning(tmp_path: Path, ibek):
 
 def test_mixed_with_placeholder_warns(tmp_path: Path, ibek):
     instance = _instance(tmp_path, "REPLACE_WITH_IMAGE_URI")
-    entities = [*ENTITIES, {"type": "digitelMpc.digitelMpc", "name": "m"}]
+    entities = [*ENTITIES, {"type": "rgamv2.rgamv2", "name": "m"}]
 
     report = add_patterns(entities, instance / "config" / "ioc.yaml")
 
@@ -377,7 +375,7 @@ def test_image_must_install_every_type_the_ioc_uses(tmp_path: Path, ibek):
     entities = [
         *ENTITIES,
         {"type": "EdwardsScroll.other", "P": "Z"},
-        {"type": "digitelMpc.digitelMpc", "name": "m"},
+        {"type": "rgamv2.rgamv2", "name": "m"},
     ]
 
     add_patterns(entities, instance / "config" / "ioc.yaml")
@@ -388,13 +386,13 @@ def test_image_must_install_every_type_the_ioc_uses(tmp_path: Path, ibek):
 # A mixed IOC: build-time modules, StreamDevice patterns (VAC installs one of
 # them, EdwardsScroll) and a module with no generic model or pattern
 LEYBOLD = {"type": "LeyboldTurbo.LeyboldPortDriver", "name": "t"}
-MIXED = [*ENTITIES, {"type": "digitelMpc.digitelMpc", "name": "m"}, LEYBOLD]
+MIXED = [*ENTITIES, {"type": "rgamv2.rgamv2", "name": "m"}, LEYBOLD]
 
 
 @pytest.fixture
 def generic(monkeypatch):
     """The modules with a generic model, as ibek-support* would give them."""
-    modules = frozenset({"asyn", "digitelMpc", "EdwardsScroll"})
+    modules = frozenset({"asyn", "rgamv2", "EdwardsScroll"})
     monkeypatch.setattr(vendor_patterns, "generic_modules", lambda: modules)
 
 
@@ -411,14 +409,14 @@ def test_mixed_ioc_module_report_with_image(tmp_path: Path, ibek, generic):
         "asyn": "build-time",
         "attocubeInterf": "pattern",
         "EdwardsScroll": "build-time",
-        "digitelMpc": "build-time",
+        "rgamv2": "build-time",
         "LeyboldTurbo": "unresolved",
     }
     assert report.notes == [
         f"would add runtime pattern {ATTO.ref}",
         f"image: {VAC}",
         "pattern modules: attocubeInterf",
-        "build-time modules: asyn, EdwardsScroll, digitelMpc",
+        "build-time modules: asyn, EdwardsScroll, rgamv2",
         f"EdwardsScroll is build-time: {VAC} installs it",
     ]
     assert report.warnings == [
@@ -435,7 +433,7 @@ def test_mixed_ioc_module_report_without_image(tmp_path: Path, ibek, generic):
         "asyn": "build-time",
         "attocubeInterf": "pattern",
         "EdwardsScroll": "pattern",
-        "digitelMpc": "build-time",
+        "rgamv2": "build-time",
         "LeyboldTurbo": "unresolved",
     }
     assert report.warnings == [
