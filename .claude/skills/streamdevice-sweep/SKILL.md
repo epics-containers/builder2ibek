@@ -73,7 +73,7 @@ has to pass before the PR goes up.
 | 3 | the skip report — a committed deliverable | `render-report.py` |
 | 4 | VDCT conversion | [vdct-conversion](../vdct-conversion/SKILL.md) |
 | 5 | documentation sweep | `sweep-docs.py`, `strip-images.lua` |
-| 6 | the manifest, if and only if | `sweep-docs.py --apply` |
+| 6 | pattern layout and the manifest | `sweep-docs.py --apply` |
 | 7 | entity models | [ibek-concepts](../ibek-concepts/SKILL.md) |
 | 8 | description quality | `audit-descriptions.py` |
 | 9 | validation before the PR | `ibek pattern add` / `check` |
@@ -485,14 +485,13 @@ uv run --no-project python $S/sweep-docs.py --module <dls-release> --pattern <re
 ```
 
 Plan mode classifies every file and names the `docs/` file it would write;
-`--apply` converts, writes, prunes and maintains the manifest.
+`--apply` converts, writes, prunes, and writes the manifest if it is missing.
 
 **`pandoc` is only needed when the plan actually converts something**
 (`apt-get install -y pandoc`, or the static release tarball). Of the eight PASS
 modules that produce a doc at all, four are pure markdown and need no pandoc, and
-a re-sweep that only has a stale manifest to remove needs none either — which is
-the case that maintains the docs↔manifest invariant, so it must not be gated on a
-tool it does not use.
+a re-sweep that only prunes needs none either, so it must not be gated on a tool
+it does not use.
 
 **Sweep set**: `README*` and `*.txt` at the module root, plus `documentation/`,
 `docs/`, `doc/`.
@@ -582,14 +581,13 @@ produce one automatically** (`Keithley6487`, `KeithleyDMM6500`, `alicatGasFlow`,
 `attocubeInterf`, `enzLoCuM4`, `gardasoftLED`, `keithley2400`, `lakeshore340`);
 the other 12 are `MANUAL` — a human reads them and decides. So **fewer than a
 dozen patterns end up with a `docs/` folder** and 70-odd see no doc diff at all.
-That is the expected outcome, not a failure, and it is what makes the
-minimal-churn rule below cheap. 43 of those 91 have at least one file on the
+That is the expected outcome, not a failure. 43 of those 91 have at least one file on the
 copyright blocklist (125 blocked files in total), all of which are named in the
 report rather than copied.
 
 `fw102` is the calibration case at this end too: its `README.md` is **zero
 bytes** and its `documentation/index.html` is a redirect stub. Correct outcome:
-no `docs/`, no manifest, **folder untouched**.
+no `docs/`, **folder untouched**.
 
 ### Provenance, and the generated marker
 
@@ -613,72 +611,63 @@ the very "set paths in `configure/RELEASE`" prose it claimed to have removed.
 
 **Do not put the marker in a doc you write by hand.** It is what tells the next
 sweep which files are its own: `--apply` **prunes** any marked file in `docs/`
-that this release's plan did not produce, and then removes an emptied `docs/` and
-its manifest. Without that, a re-sweep against a newer DLS release leaves the old
-release's documents in place — attributed by their own provenance line to a
-release the sweep no longer reads — and a renamed source file produces both the
-old and the new copy side by side. Hand-curated documents carry no marker and are
-never touched.
+that this release's plan did not produce, and then removes an emptied `docs/`.
+Without that, a re-sweep against a newer DLS release leaves the old release's
+documents in place — attributed by their own provenance line to a release the
+sweep no longer reads — and a renamed source file produces both the old and the
+new copy side by side. Hand-curated documents carry no marker and are never
+touched. The manifest is never removed: every pattern needs it (§6).
 
 ---
 
-## 6. Minimise churn — the manifest rule
+## 6. Pattern layout and the manifest
 
-**A pattern gets an `ibek.manifest.yaml` if and only if it contains files that
-must not be vendored** — today, that means it has docs.
+Every pattern has the same layout:
 
-**No docs ⇒ leave the folder exactly as it is.** No manifest, default behaviour,
-all files vendored to `config/`. The flat root of protocol and template files
-stays the common case, and the large majority of the 91 eligible folders see no
-diff at all.
+- the pattern root: `<name>.ibek.support.yaml`, any `*.pvi.device.yaml`,
+  `ibek.manifest.yaml`, `README.md`, and the repo-only folders `docs/`, `sim/`
+  and `test/`;
+- `db/`: every `*.template`, `*.db`, `*.req`, `*.proto` and `*.protocol`.
 
-With docs, keep templates and protocol files in the pattern root and add a
-single-entry manifest:
+Every pattern carries this `ibek.manifest.yaml`, byte for byte:
 
 ```yaml
 version: 1
 vendor:
-  - src: '.*\.(template|proto|protocol|db|req|ibek\.support\.yaml|pvi\.device\.yaml)$'
-    dest: config
+  - src: '[^/]+\.(ibek\.support\.yaml|pvi\.device\.yaml)'
+    dest: config/
+  - src: 'db/([^/]+\.(template|db|req|proto|protocol))'
+    dest: 'config/\1'
 ```
 
-`pvi\.device\.yaml` is **not** in issue #115's version of that regex. It is here
-because the manifest is an allow-list — a file matched by no entry is not
-vendored — and `ibek-runtime-streamdevice`'s README documents `*.pvi.device.yaml`
-as an optional member of a pattern. No pattern carries one today, so leaving it
-out costs nothing until the day someone adds one, at which point it stops being
-vendored with no error at all (the other rules still match, so the empty-plan
-guard never fires). "Anything else the support yaml references" cannot be
-expressed as a regex; if a pattern grows something outside this list, extend it
-in that pattern's own manifest.
+The first rule vendors the root YAML, the second flattens `db/` into `config/`,
+so an IOC instance gets the same `config/<file>` paths whatever the folder
+holds. Nothing else is vendored: `docs/`, `sim/`, `test/` and `README.md` are
+repo context. A pattern without the manifest is broken, not minimal: ibek's
+default vendors every file with its path kept, so `db/a.template` would land at
+`config/db/a.template`, where it is never placed at boot (next list).
 
-`sweep-docs.py --apply` writes it when `docs/` ends up non-empty and **removes a
-stale one** when it does not, so the invariant is maintained rather than
-asserted. The manifest's presence then reads as a signal that a folder contains
-something unusual.
+`sweep-docs.py` holds this text as `MANIFEST`. `--apply` writes it into a pattern
+that has none and never removes it; it leaves a manifest that differs alone, and
+warns if one of that manifest's rules would vendor `docs/`. A pattern whose
+files fall outside these two rules extends the rules in its own manifest.
 
-Verified against the real implementation (`ibek.pattern_cmds.manifest.plan_vendor`
-on the `pattern-manifest` branch): with `docs/UserGuide.md` present, the plan is
-exactly
+**No docs ⇒ leave the folder exactly as it is.** Most of the 91 eligible folders
+see no diff at all.
 
-```text
-config/lakeshore340.ibek.support.yaml
-config/lakeshore340.proto
-config/lakeshore340.template
-```
+Details of ibek's implementation (`ibek.pattern_cmds.manifest.plan_vendor`) to
+keep in mind:
 
-Three details of that implementation to keep in mind:
-
-- `src` is matched with **`re.fullmatch`** against the `/`-joined path relative to
-  the pattern root. `ibek.manifest.yaml` itself is never vendored.
+- `src` is matched with **`re.fullmatch`** against the `/`-joined path relative
+  to the pattern root, and `dest` takes the match's groups (`\1`).
+  `ibek.manifest.yaml` itself is never vendored.
 - A manifest whose rules match **no file** is a hard error, as is any unknown key
   and any `version:` other than `1`.
-- **Keep the pattern root flat.** `dest: config` preserves nesting, so
-  `sub/a.template` lands at `config/sub/a.template` — vendored and checked
-  faithfully, but `ibek runtime place-files` copies `*.proto`/`*.template`/`*.db`
-  into the IOC's search path from the **`config/` root only**, so it never gets
-  placed at boot. A nested `*.ibek.support.yaml` is worse: ibek rejects the
-  manifest outright, because `ibek pattern schema` merges
+- **Keep `db/` flat.** `ibek runtime place-files` copies `*.proto`/`*.template`/
+  `*.db` into the IOC's search path from the **`config/` root only**, and the
+  `db/` rule takes no subfolder (`[^/]+`), so `db/sub/a.template` is not
+  vendored at all. A `*.ibek.support.yaml` outside the root is worse: ibek
+  rejects the manifest outright, because `ibek pattern schema` merges
   `config/*.ibek.support.yaml` non-recursively.
 
 Do **not** add `lock:`, `stamp:`, a per-pattern `root:`, or a `{pattern}` token to
@@ -740,7 +729,7 @@ opened without it has not verified the thing this work is for.
 Per pattern:
 
 1. `uv run ibek runtime generate2 <config-dir> --definitions <pattern>/<mod>.ibek.support.yaml -o <out> --no-pvi` — silence is success.
-2. `msi -I. -S <out>/ioc.subst > expanded.db` then `grep -o '\$([A-Za-z_][^)]*)' expanded.db` — expect no output.
+2. `msi -I<pattern>/db -S <out>/ioc.subst > expanded.db` then `grep -o '\$([A-Za-z_][^)]*)' expanded.db` — expect no output.
 3. For a VDCT-derived pattern, the equivalence check against the DLS-built `db/`
    ([vdct-conversion §6c](../vdct-conversion/SKILL.md)).
 4. `ibek pattern add <library>:<name>@<ref> <scratch-instance>` then
@@ -751,15 +740,15 @@ Per pattern:
 Whole sweep:
 
 - `BUILD-TIME-ONLY.md` regenerated and committed.
-- Every folder that gained a `docs/` also gained a manifest, and no folder gained
-  a manifest without one:
+- Every pattern folder has the manifest, and nothing to vendor outside `db/`
+  and the root YAML:
   ```bash
   for d in */; do
       d=${d%/}
-      [ -d "$d/docs" ]; has_docs=$?
-      [ -f "$d/ibek.manifest.yaml" ]; has_manifest=$?
-      [ "$has_docs" = "$has_manifest" ] ||
-          echo "MISMATCH: $d docs=$has_docs manifest=$has_manifest"
+      [ -f "$d/$d.ibek.support.yaml" ] || continue
+      [ -f "$d/ibek.manifest.yaml" ] || echo "NO MANIFEST: $d"
+      ls "$d" | grep -E '\.(template|db|req|proto|protocol)$' |
+          sed "s|^|OUTSIDE db/: $d/|"
   done
   ```
 - `git status` shows **no diff** for patterns with no docs and no VDCT change.
