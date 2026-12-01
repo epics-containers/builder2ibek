@@ -729,7 +729,7 @@ opened without it has not verified the thing this work is for.
 Per pattern:
 
 1. `uv run ibek runtime generate2 <config-dir> --definitions <pattern>/<mod>.ibek.support.yaml -o <out> --no-pvi` — silence is success.
-2. `msi -I. -S <out>/ioc.subst > expanded.db` then `grep -o '\$([A-Za-z_][^)]*)' expanded.db` — expect no output.
+2. `msi -I<pattern>/db -S <out>/ioc.subst > expanded.db` then `grep -o '\$([A-Za-z_][^)]*)' expanded.db` — expect no output.
 3. For a VDCT-derived pattern, the equivalence check against the DLS-built `db/`
    ([vdct-conversion §6c](../vdct-conversion/SKILL.md)).
 4. `ibek pattern add <library>:<name>@<ref> <scratch-instance>` then
