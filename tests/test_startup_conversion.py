@@ -40,6 +40,22 @@ def test_dbpf_empty_value_stays_empty():
     ]
 
 
+def test_startup_command_escapes_are_halved_as_the_builder_halved_them():
+    r"""The XML stores the escape \r\n as \\r\\n; builder decodes it and the
+    boot script has \r\n, which asyn reads as CR LF (BL05I-EA-IOC-03)."""
+    entities = convert(
+        "<EPICS_BASE.StartupCommand command="
+        '"asynOctetSetInputEos(&quot;vts&quot;, 0, &quot;\\\\r\\\\n&quot;)" '
+        'post_init="True"/>\n'
+        '<EPICS_BASE.dbpf pv="BL01C-EA-DET-01:DIR" value="G:\\\\i12\\data"/>'
+    )
+    (command,) = of_type(entities, "epics.PostStartupCommand")
+    assert command["command"] == r'asynOctetSetInputEos("vts", 0, "\r\n")'
+    # a backslash that starts no escape stays, as in builder
+    (dbpf,) = of_type(entities, "epics.dbpf")
+    assert dbpf["value"] == r"G:\i12\data"
+
+
 def test_epics_env_set_empty_value_is_quoted():
     """ibek writes the value unquoted and iocsh rejects a missing one, so an
     empty value is written as "", which sets the variable empty."""
