@@ -1,7 +1,7 @@
 version: 1
 patterns:
   digitelMpc:
-    version: 0.12.0
+    version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/digitelMpc.ibek.support.yaml: sha256:d84c9ec62a9ef474ca73860c29575ef5c6478ec3b1a438c6b2e3d98fb6035309
@@ -26,7 +26,7 @@ patterns:
       config/dummyIonp.pvi.device.yaml: sha256:6edd98aad31a0f5b050e750c6ffe6ab965e7e603487bb879f9555dba0d09f732
       config/dummyIonp.template: sha256:d1c7bce5f970c8eeefe1a87a91e79d9f8bb62d8d6969c6d32a5a5ae1af422b09
   mks937a:
-    version: 0.12.0
+    version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/auto_mks937aInterlock.pvi.device.yaml: sha256:a9ec22175ea716565c11172b2c454865653c577f3d2af9b9eeb38fc8123b4a1e
@@ -59,7 +59,7 @@ patterns:
       config/mks937aPlogADC.template: sha256:83556df88278fe7fcf634bb1f545e26724572e1f6e9eb950a00831f4e06c3bbd
       config/mks937aPlogEGU.template: sha256:0df81c52e1975535019ad8d371468d8bc8d0a36e2db1e3bce14e6b09e589646e
   mks937b:
-    version: 0.12.0
+    version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/auto_mks937bHcg.pvi.device.yaml: sha256:3892829b38bb5fe0a891d2a67e5d2d73197f33c788552cd8720fb0b885e5ad13

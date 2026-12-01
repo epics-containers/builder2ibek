@@ -215,8 +215,8 @@ currAmpOffsets.template: $(gda_bpm_name)
 currAmpSingle.template:  $(name)
 ```
 
-Then copy the `.template` files into the pattern folder and author the
-`*.ibek.support.yaml`.
+Then copy the `.template` files into the pattern's `db/` folder and author the
+`*.ibek.support.yaml` at the pattern root.
 
 ### Picking the release — neither `ls -t` nor `sort -V` is safe
 

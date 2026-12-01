@@ -1,7 +1,7 @@
 version: 1
 patterns:
   QPC:
-    version: 0.12.0
+    version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
     files:
       config/QPC.ibek.support.yaml: sha256:185488fd69a281516cd5a90925d65fa98afe530226d6115410998d72c6684d17

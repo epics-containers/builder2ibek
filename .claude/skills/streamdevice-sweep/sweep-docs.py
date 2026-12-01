@@ -2,9 +2,9 @@
 """Plan (and optionally apply) the documentation sweep for one support module.
 
 Docs live in a `docs/` subfolder of the pattern and are NEVER vendored into an
-IOC instance - they are repo context. Which is why a pattern that gains a
-`docs/` folder also gains an `ibek.manifest.yaml`, and a pattern that does not
-keeps neither.
+IOC instance - they are repo context. Every pattern's `ibek.manifest.yaml`
+vendors only its root support and PVI YAML and the files in its `db/`, so
+`docs/` stays out of the IOC.
 
 Sweep set: `README*` and `*.txt` at the module root, plus `documentation/`,
 `docs/`, `doc/`.
@@ -15,12 +15,13 @@ usage:
 
 Plan mode prints one line per file with its action, reason and the `docs/` name
 it would be written to, and writes docs-plan.json. `--apply` converts, writes
-`<pattern>/docs/`, prunes the docs it wrote for an earlier release, and adds or
-removes `<pattern>/ibek.manifest.yaml` to match.
+`<pattern>/docs/`, prunes the docs it wrote for an earlier release, writes
+`<pattern>/ibek.manifest.yaml` if the pattern has none, and warns when an
+existing manifest would vendor `docs/`.
 
 Needs pandoc only when the plan actually contains something to convert - a
-pattern whose docs are all plain markdown, and a re-sweep that only has a stale
-manifest to remove, both run without it. pandoc is taken from $PANDOC, then
+pattern whose docs are all plain markdown, and a re-sweep that only prunes, both
+run without it. pandoc is taken from $PANDOC, then
 PATH, then whatever `pypandoc_binary` ships; see resolve_pandoc.
 """
 
@@ -223,17 +224,16 @@ def sweep_set(module_dir: Path) -> list[Path]:
     return found
 
 
-# `*.pvi.device.yaml` is in the allow-list although issue #115's text does not
-# name it: ibek-runtime-streamdevice's README documents it as an optional
-# member of a pattern, and the manifest is an allow-list, so leaving it out
-# would silently stop vendoring it the day a pattern grows one.
-MANIFEST = r"""# This pattern carries files that must NOT be vendored into an IOC
-# instance (docs/). The allow-list below is therefore explicit; without it
-# ibek vendors every file in the folder.
-version: 1
+# The manifest every ibek-runtime-streamdevice pattern carries, byte for byte:
+# the support and PVI YAML at the pattern root, and the database, request and
+# protocol files in its db/, all vendored flat into the instance's config/.
+# Anything else (docs/, sim/, test/, README) is not vendored.
+MANIFEST = r"""version: 1
 vendor:
-  - src: '.*\.(template|proto|protocol|db|req|ibek\.support\.yaml|pvi\.device\.yaml)$'
-    dest: config
+  - src: '[^/]+\.(ibek\.support\.yaml|pvi\.device\.yaml)'
+    dest: config/
+  - src: 'db/([^/]+\.(template|db|req|proto|protocol))'
+    dest: 'config/\1'
 """
 
 # Every file this script writes opens with this marker, so a later sweep can
@@ -359,9 +359,9 @@ def needs_pandoc(plan: list[dict]) -> bool:
 def manifest_vendors_docs(text: str) -> list[str]:
     """The rules in an existing manifest that would vendor a generated doc.
 
-    A manifest this sweep did not write belongs to a human, so it is checked
-    rather than replaced - but a rule matching `docs/...` defeats the only
-    reason the pattern has a manifest at all.
+    A manifest that differs from MANIFEST belongs to a human, so it is checked
+    rather than replaced - but a rule matching `docs/...` would vendor the
+    pattern's documentation into every IOC that uses it.
     """
     try:
         doc = yaml.safe_load(text) or {}
@@ -392,7 +392,7 @@ def prune(docs: Path, keep: set[str]) -> None:
 
     Without this a re-sweep against a newer DLS release leaves the old release's
     documentation in place - attributed by its own provenance line to a release
-    the sweep no longer reads - and keeps the manifest alive with it. Only files
+    the sweep no longer reads. Only files
     carrying GENERATED_MARK are pruned; a hand-curated document is left alone.
     """
     if not docs.is_dir():
@@ -457,27 +457,15 @@ def apply_plan(
     prune(docs, set(names.values()))
 
     manifest = pattern / "ibek.manifest.yaml"
-    has_docs = docs.is_dir() and any(docs.iterdir())
-    if has_docs:
-        if not manifest.exists():
-            manifest.write_text(MANIFEST)
-            print(f"wrote {manifest}")
-        elif rules := manifest_vendors_docs(manifest.read_text()):
-            print(
-                f"WARNING: {manifest} would vendor the generated docs into an IOC "
-                "instance - offending rule(s): " + "; ".join(rules),
-                file=sys.stderr,
-            )
-    elif manifest.exists():
-        if manifest.read_text() == MANIFEST:
-            manifest.unlink()
-            print(f"removed {manifest} (nothing left that must not be vendored)")
-        else:
-            print(
-                f"WARNING: left {manifest} alone - it was not written by this sweep "
-                "and may carry hand-written vendor rules",
-                file=sys.stderr,
-            )
+    if not manifest.exists():
+        manifest.write_text(MANIFEST)
+        print(f"wrote {manifest}")
+    elif rules := manifest_vendors_docs(manifest.read_text()):
+        print(
+            f"WARNING: {manifest} would vendor the generated docs into an IOC "
+            "instance - offending rule(s): " + "; ".join(rules),
+            file=sys.stderr,
+        )
     if produced == 0:
         print(
             "no docs produced automatically - anything marked MANUAL still needs "
