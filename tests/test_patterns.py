@@ -177,6 +177,13 @@ def test_latest_tag_is_the_highest_release():
     tags = ("2.8.26ec8", "2.8.26ec10", "2.8.26ec11-beta.1", "0.1.0-beta.1")
     with patch.object(patterns.subprocess, "run", return_value=_ls_remote(*tags)):
         assert latest_tag("url") == "2.8.26ec10"
+    # a generic IOC's "ec" releases beat its older calendar tags
+    tags = ("2026.4.3", "2025.12.15", "R2-3ec6", "R2-3ec7", "R2-3ec5-beta.1")
+    with patch.object(patterns.subprocess, "run", return_value=_ls_remote(*tags)):
+        assert latest_tag("url") == "R2-3ec7"
+    tags = ("2026.9.1", "2-7-9ec5", "2-7-10ec4", "2026.8.3-beta.1")
+    with patch.object(patterns.subprocess, "run", return_value=_ls_remote(*tags)):
+        assert latest_tag("url") == "2-7-10ec4"
 
 
 def test_latest_tag_unreachable():

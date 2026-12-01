@@ -5,6 +5,7 @@ those go to ibek's real fetch, which IBEK_SCHEMA_CACHE (set by conftest) keeps
 away from the user's cache.
 """
 
+import io
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -118,25 +119,48 @@ def test_runtime_image_override_release_and_tag(monkeypatch):
     # -runtime suffix
     runtime_image.cache_clear()
     monkeypatch.delenv(RUNTIME_TAG_ENV)
-    apis = []
+    repos = []
     monkeypatch.setattr(
-        vendor_patterns, "_latest_release", lambda api: apis.append(api) or "ec9"
+        vendor_patterns, "github_release", lambda repo: repos.append(repo) or "ec9"
     )
     assert runtime_image() == (f"{RUNTIME_IMAGE}:ec9", "")
-    assert apis == ["https://api.github.com/repos/epics-containers/ioc-streamdevice"]
+    assert repos == ["epics-containers/ioc-streamdevice"]
 
     # else its highest tag, with a warning
     runtime_image.cache_clear()
 
-    def unreachable(api):
+    def unreachable(repo):
         raise OSError("rate limited")
 
-    monkeypatch.setattr(vendor_patterns, "_latest_release", unreachable)
+    monkeypatch.setattr(vendor_patterns, "github_release", unreachable)
     monkeypatch.setattr(vendor_patterns, "latest_tag", lambda url: "ec10")
     image, warning = runtime_image()
     assert image == f"{RUNTIME_IMAGE}:ec10"
     assert "rate limited" in warning and "may not be published" in warning
     runtime_image.cache_clear()
+
+
+@pytest.mark.parametrize("token", [None, "secret"])
+def test_github_release_sends_the_token(monkeypatch, token):
+    """$GITHUB_TOKEN authenticates the release lookup, which anonymous
+    requests soon exhaust the rate limit of."""
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    if token:
+        monkeypatch.setenv("GITHUB_TOKEN", token)
+    else:
+        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    requests = []
+
+    def urlopen(request, **kwargs):
+        requests.append(request)
+        return io.BytesIO(b'{"tag_name": "R2-3ec7"}')
+
+    monkeypatch.setattr(vendor_patterns.urllib.request, "urlopen", urlopen)
+    assert vendor_patterns.github_release("org/ioc-x") == "R2-3ec7"
+    (request,) = requests
+    assert request.full_url == "https://api.github.com/repos/org/ioc-x/releases/latest"
+    auth = request.get_header("Authorization")
+    assert auth == (f"Bearer {token}" if token else None)
 
 
 @pytest.mark.parametrize("image", ["REPLACE_WITH_IMAGE_URI", f"{RUNTIME_IMAGE}:2.0ec1"])
