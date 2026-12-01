@@ -99,10 +99,7 @@ _project_root = Path(__file__).parent.parent.parent
 # decision so that the tests can check it.
 ALIGNED: frozenset[str] = frozenset(
     {
-        "digitelMpc",
         "generic",
-        "mks937a",
-        "mks937b",
         "oxCryo",
         "strainGauge",
     }

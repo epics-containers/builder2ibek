@@ -251,8 +251,20 @@ def values_match(entity_val: Any, default_val: Any) -> bool:
 
 
 def strip_defaults(entity: dict[str, Any]):
-    """Remove parameters from entity whose values match the support YAML defaults."""
+    """Remove parameters from entity whose values match the support YAML defaults.
+
+    For an entity type with no generic model, those of its pattern model.
+    """
     entity_type = entity.get("type", "")
+    if entity_type not in _params:
+        # patterns.py imports this module
+        from builder2ibek import patterns
+
+        try:
+            patterns.pattern_index().strip_defaults(entity)
+        except Exception:  # noqa: BLE001 -- no index: plan_patterns reports why
+            pass
+        return
     defaults = _defaults.get(entity_type)
     if not defaults:
         return
