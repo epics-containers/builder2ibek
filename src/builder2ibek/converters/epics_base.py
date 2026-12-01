@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from builder2ibek.converters.globalHandler import globalHandler
 from builder2ibek.types import Entity, Generic_IOC
-from builder2ibek.utils import str_or_empty
+from builder2ibek.utils import decode_escapes, str_or_empty
 
 xml_component = "EPICS_BASE"
 yaml_component = "epics"
@@ -92,6 +92,9 @@ def handler(entity: Entity, entity_type: str, ioc: Generic_IOC):
             elif entity.name in _SR_VA_COMMON_ENV_KEYS and _has_sr_va_common(ioc):
                 entity.delete_me()
     elif entity_type == "StartupCommand":
+        # builder prints the command as it decoded it from the XML, where an
+        # escape such as \r is written \\r
+        entity.command = decode_escapes(str_or_empty(entity.command))
         post_init = builder_bool(entity, "post_init", False)
         at_end = builder_bool(entity, "at_end", True)
         if post_init:
@@ -126,6 +129,7 @@ def handler(entity: Entity, entity_type: str, ioc: Generic_IOC):
             entity.delete_me()
 
     elif entity_type == "dbpf":
-        # dbpf "PV" "" puts an empty string, as the XML asks
-        entity.value = str_or_empty(entity.value)
+        # dbpf "PV" "" puts an empty string, as the XML asks. builder prints
+        # the value as it decoded it from the XML, as for StartupCommand
+        entity.value = decode_escapes(str_or_empty(entity.value))
         entity.remove("name")

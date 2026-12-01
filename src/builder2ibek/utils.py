@@ -2,7 +2,9 @@
 General utility functions to assist conversion
 """
 
+import codecs
 import re
+import warnings
 from typing import Any, TypeGuard
 
 from builder2ibek.types import Entity
@@ -14,6 +16,23 @@ def str_or_empty(value: Any) -> str:
     str(None) would write the text "None".
     """
     return "" if value is None else str(value)
+
+
+def decode_escapes(value: str) -> str:
+    r"""
+    A string XML attribute as builder reads it, backslash escapes decoded:
+    builder decodes every string argument with Python 2's string_escape, so
+    the XML's \\r\\n reaches the module as \r\n. A backslash that starts no
+    escape, as in \d, stays as it is, as builder left it.
+    """
+    try:
+        with warnings.catch_warnings():
+            # escape_decode warns about such a backslash, then keeps it
+            warnings.simplefilter("ignore", DeprecationWarning)
+            decoded = codecs.escape_decode(value.encode("latin-1"))[0]
+        return decoded.decode("latin-1")
+    except (UnicodeEncodeError, ValueError):
+        return value
 
 
 def has_value(value: Any) -> TypeGuard[Any]:

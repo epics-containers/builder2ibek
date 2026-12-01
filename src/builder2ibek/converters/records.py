@@ -1,10 +1,9 @@
-import codecs
-import warnings
 from collections.abc import Callable
 from pathlib import Path
 
 from builder2ibek.converters.globalHandler import globalHandler
 from builder2ibek.types import Entity, Generic_IOC
+from builder2ibek.utils import decode_escapes
 
 xml_component = "records"
 
@@ -112,21 +111,6 @@ def _ether_ip_ao(entity: Entity, ioc: Generic_IOC) -> bool:
     return True
 
 
-def _decode(value: str) -> str:
-    """
-    A field value as builder wrote it: backslash escapes decoded. A backslash
-    that starts no escape, as in \\d, stays as it is, as builder left it.
-    """
-    try:
-        with warnings.catch_warnings():
-            # escape_decode warns about such a backslash, then keeps it
-            warnings.simplefilter("ignore", DeprecationWarning)
-            decoded = codecs.escape_decode(value.encode("latin-1"))[0]
-        return decoded.decode("latin-1")
-    except (UnicodeEncodeError, ValueError):
-        return value
-
-
 @globalHandler
 def handler(entity: Entity, entity_type: str, ioc: Generic_IOC):
     """
@@ -137,7 +121,7 @@ def handler(entity: Entity, entity_type: str, ioc: Generic_IOC):
     (see finalize), with its fields as builder wrote them.
     """
     xml = entity.xml_attributes()
-    name = _decode(xml.get("record", ""))
+    name = decode_escapes(xml.get("record", ""))
     if _defined_before(name, entity_type, ioc):
         entity.delete_me()
         return
@@ -151,7 +135,7 @@ def handler(entity: Entity, entity_type: str, ioc: Generic_IOC):
     if not name:
         ioc.wont_convert(entity, "a raw record with no record name")
         return
-    fields = {k: _decode(v) for k, v in xml.items() if k not in NOT_FIELDS}
+    fields = {k: decode_escapes(v) for k, v in xml.items() if k not in NOT_FIELDS}
     entity.delete_me()
     ioc.raw_records[name] = (entity_type, fields)
 
