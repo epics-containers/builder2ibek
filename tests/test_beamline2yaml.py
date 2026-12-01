@@ -262,7 +262,7 @@ def test_candidates_fall_back_to_the_latest_tag(monkeypatch):
     def unreadable(repo):
         raise OSError("rate limited")
 
-    monkeypatch.setattr(b2y, "_github_release", unreadable)
+    monkeypatch.setattr(b2y, "github_release", unreadable)
     monkeypatch.setattr(b2y, "latest_tag", lambda url: "2.0")
     monkeypatch.setattr(b2y, "fetch_entity_types", lambda ref: BASE)
     b2y.candidates.cache_clear()
@@ -729,7 +729,7 @@ def test_xml2yaml_image_types_of_a_gitlab_candidate(monkeypatch):
         return b2y.Candidate(generic, f"{generic.image}:{tag}", base | {"x.y"})
 
     monkeypatch.setattr(b2y, "_gitlab_candidate", gitlab)
-    monkeypatch.setattr(b2y, "_github_release", lambda repo: "1.0")
+    monkeypatch.setattr(b2y, "github_release", lambda repo: "1.0")
     monkeypatch.setattr(b2y, "fetch_entity_types", lambda image: BASE)
 
     types, problem = b2y.gitlab_image_types(f"{vac.image}:2026.11.4")
@@ -740,7 +740,7 @@ def test_xml2yaml_image_types_of_a_gitlab_candidate(monkeypatch):
 
 
 def test_unfetchable_schema_is_a_failure_not_a_missing_one(monkeypatch):
-    monkeypatch.setattr(b2y, "_github_release", lambda repo: "1.0")
+    monkeypatch.setattr(b2y, "github_release", lambda repo: "1.0")
     generic = b2y._gh("ioc-generic")
 
     def timed_out(image):

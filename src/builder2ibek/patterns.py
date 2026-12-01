@@ -219,11 +219,14 @@ def latest_tag(url: str) -> str:
         for ref in result.stdout.split()
         if ref.startswith("refs/tags/")
     ]
-    # a release is digits, dots and an optional "ec<n>", e.g. 0.8.1 or 2.8.26ec8
-    releases = [t for t in tags if re.fullmatch(r"v?[\d.]+(ec\d+)?", t)]
+    # a release is numbers joined by dots or dashes, with an optional leading
+    # R or v and "ec<n>" suffix, e.g. 0.8.1, 2.8.26ec8, 2-7-10ec4 or R2-3ec7
+    releases = [t for t in tags if re.fullmatch(r"[Rv]?\d+([.-]\d+)*(ec\d+)?", t)]
     if not releases:
         raise PatternIndexError(f"{url} has no release tags")
-    return max(releases, key=version_key)
+    # an "ec" tag (R2-3ec7) outranks any tag without one, such as the calendar
+    # tag 2026.4.3 of the same generic IOC
+    return max(releases, key=lambda t: ("ec" in t, version_key(t)))
 
 
 def module_of(entity: Mapping[str, Any]) -> str:

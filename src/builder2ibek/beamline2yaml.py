@@ -116,6 +116,7 @@ from builder2ibek.vendor_patterns import (
     SchemaUnavailableError,
     classify_modules,
     fetch_entity_types,
+    github_release,
     image_entity_types,
     is_pattern_only,
     module_report,
@@ -218,21 +219,6 @@ def _gitlab_get(host: str, path: str) -> bytes:
     context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     with urllib.request.urlopen(request, timeout=10, context=context) as response:
         return response.read()
-
-
-def _github_release(repo: str) -> str:
-    """The tag of a GitHub repository's latest release, sending $GITHUB_TOKEN
-    or $GH_TOKEN when set (anonymous requests are rate limited)."""
-    headers = {"Accept": "application/vnd.github+json"}
-    token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(
-        f"https://api.github.com/repos/{repo}/releases/latest", headers=headers
-    )
-    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    with urllib.request.urlopen(request, timeout=10, context=context) as response:
-        return json.load(response)["tag_name"]
 
 
 @cache
@@ -394,7 +380,7 @@ def _gitlab_candidate(
 def _github_candidate(generic: GenericImage) -> Candidate:
     cand = Candidate(generic)
     try:
-        tag = _github_release(generic.repo)
+        tag = github_release(generic.repo)
     except Exception as e:  # noqa: BLE001 -- rate limit, unreachable, ...
         cand.failed = True
         try:

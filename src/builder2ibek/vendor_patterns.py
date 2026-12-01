@@ -118,7 +118,7 @@ def runtime_image() -> tuple[str, str]:
         return f"{RUNTIME_IMAGE}:{tag}", ""
     org, repo, _ = resolve_image_ref(f"{RUNTIME_IMAGE}:latest")
     try:
-        tag = _latest_release(f"https://api.github.com/repos/{org}/{repo}")
+        tag = github_release(f"{org}/{repo}")
         return f"{RUNTIME_IMAGE}:{tag}", ""
     except Exception as e:  # noqa: BLE001 -- any failure falls back to the tags
         tag = latest_tag(f"https://github.com/{org}/{repo}")
@@ -128,12 +128,17 @@ def runtime_image() -> tuple[str, str]:
         )
 
 
-def _latest_release(api: str) -> str:
-    """The tag of a GitHub repository's latest published release."""
-    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+def github_release(repo: str) -> str:
+    """The tag of a GitHub repository's latest release, sending $GITHUB_TOKEN
+    or $GH_TOKEN when set (anonymous requests are rate limited)."""
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(
-        f"{api}/releases/latest", headers={"Accept": "application/vnd.github+json"}
+        f"https://api.github.com/repos/{repo}/releases/latest", headers=headers
     )
+    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     with urllib.request.urlopen(request, timeout=10, context=context) as response:
         return json.load(response)["tag_name"]
 
