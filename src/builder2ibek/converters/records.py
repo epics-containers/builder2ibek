@@ -195,8 +195,18 @@ def finalize(ioc: Generic_IOC):
         f"{HEADER_START}{source},\n"
         f"# loaded after ioc.db through post_db_files in ioc.yaml.\n"
         f"# Do not edit: builder2ibek xml2yaml regenerates this file and\n"
-        f"# overwrites any edit. Edit the XML instead.\n\n"
+        f"# overwrites any edit. Edit the XML instead.\n"
     )
+    if any(
+        key.startswith("autosaveFields")
+        for infos in ioc.raw_record_info.values()
+        for key in infos
+    ):
+        header += (
+            "# The autosaveFields info tags below take effect once ibek reads\n"
+            "# them (epics-containers/ibek#388); until then nothing saves them.\n"
+        )
+    header += "\n"
     ioc.side_files[RECORDS_DB] = header + render_records(
         ioc.raw_records, ioc.raw_record_info
     )

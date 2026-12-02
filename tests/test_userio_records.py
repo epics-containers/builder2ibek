@@ -61,6 +61,16 @@ def test_autosave_tags_become_info_tags():
     assert '    info(autosaveFields, "VAL")\n}' in rendered
 
 
+def test_autosave_tags_noted_in_header():
+    """records.db's header says the autosave tags wait for ibek#388"""
+    header = _ioc().side_files["records.db"].partition("\n\n")[0]
+
+    assert header.endswith(
+        "# The autosaveFields info tags below take effect once ibek reads\n"
+        "# them (epics-containers/ibek#388); until then nothing saves them."
+    )
+
+
 MOVING_AVERAGE_XML = """\
 <components arch="linux-x86_64">
   <userIO.movingAverage ADEL="0.1" INP="BL24I-MO-STEP-01:X.RBV" P="BL24I-MO-AVG-01"
