@@ -58,3 +58,17 @@ def test_autosave_empty_expansion_writes_nothing(tmp_path: Path):
     write_req_file(req_file, {"", "   "})
 
     assert not req_file.exists()
+
+
+def test_autosave_level_needs_whole_number(tmp_path: Path):
+    """A tag for level 10 must not be read as level 1 with a field "0 VAL"."""
+    db = tmp_path / "levels.template"
+    db.write_text(
+        '#% autosave 10 VAL\nrecord(ao, "$(P):TEN") {\n}\n'
+        '#% autosave 1 VAL\nrecord(ao, "$(P):ONE") {\n}\n'
+    )
+
+    parse_templates(tmp_path, [db])
+
+    settings = (tmp_path / "levels_settings.req").read_text().splitlines()
+    assert settings == ["$(P):ONE"]

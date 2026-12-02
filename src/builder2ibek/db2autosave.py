@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 regex_autosave = [
-    re.compile(rf'# *% *autosave *{n} *(.*)[\s\S]*?record *\(.*, *"?([^"]*)"?\)')
+    re.compile(rf'# *% *autosave *{n}(?!\d) *(.*)[\s\S]*?record *\(.*, *"?([^"]*)"?\)')
     for n in range(3)
 ]
 
