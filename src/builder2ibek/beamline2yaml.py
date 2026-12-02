@@ -28,8 +28,8 @@ cover every entity that is not a runtime pattern, and that builds StreamDevice
 for each StreamDevice pattern it does not install. The entity types come from
 the image's published ioc schema, or, for a GitLab image that publishes none,
 from the support YAMLs in this checkout of the modules its Dockerfile builds,
-the models of the runtime patterns it installs with ``ibek pattern install``,
-at the library release each pins, and ioc-generic's. Each IOC's modules are
+the models of the runtime patterns it copies from its ibek-runtime-streamdevice
+submodule, at the commit the submodule pins, and ioc-generic's. Each IOC's modules are
 reported as pattern, build-time or unresolved
 (:func:`~builder2ibek.vendor_patterns.classify_modules`) against
 the chosen image, and only the patterns that image does not install are
@@ -71,7 +71,6 @@ from pathlib import Path
 from typing import Any
 
 import truststore
-from ibek.pattern_cmds.sources import DEFAULT_LIBRARIES, PatternError, parse_ref
 from ibek.support import support_yaml_module
 from ruamel.yaml import YAML
 
@@ -134,9 +133,12 @@ LINUX_ARCH = "linux-x86_64"
 ANSIBLE_RE = re.compile(
     r"(?:^\s*RUN\s+|&&\s*(?:\\\s*)?)ansible\.sh\s+([^\s&\\]+)([^\n&]*)", re.M
 )
-# the arguments of an ``ibek pattern install`` in a Dockerfile whose line
-# continuations are joined (see :func:`_join_continuations`)
-INSTALL_RE = re.compile(r"\bibek\s+pattern\s+install\b([^\n&;|]*)")
+# COPY ibek-runtime-streamdevice/<pattern> ...: a runtime pattern the image
+# installs from its submodule of the library (its ansible.sh <pattern> is not a
+# compiled module)
+PATTERN_COPY_RE = re.compile(
+    rf"^\s*COPY\s+(?:--\S+\s+)*{STREAMDEVICE_LIBRARY}/([^/\s]+)/?\s", re.M
+)
 
 
 class PlanFailedError(Exception):
@@ -204,9 +206,9 @@ class Candidate:
     types: frozenset[str] | None = None
     problem: str = ""  # why it cannot be matched, or what was guessed
     failed: bool = False  # a GitHub or GitLab lookup failed: --apply stops
-    #: the runtime patterns the image installs, at the releases it pins
+    #: the runtime patterns the image installs, at the commit its submodule pins
     installed: tuple[Pattern, ...] = ()
-    #: install lines or references that could not be matched
+    #: copied patterns that could not be matched
     warnings: list[str] = field(default_factory=list)
 
 
@@ -248,74 +250,45 @@ def _gitlab_file(generic: GenericImage, path: str, tag: str) -> str:
     ).decode()
 
 
-def _join_continuations(dockerfile: str) -> str:
-    """A Dockerfile with each ``\\`` line continuation joined to its line."""
-    return re.sub(r"\\[ \t]*\r?\n", " ", dockerfile)
+def _submodule_commit(generic: GenericImage, path: str, tag: str) -> str:
+    """The commit the submodule at ``path`` of a GitLab repository pins at ``tag``."""
+    project = urllib.parse.quote(generic.repo, safe="")
+    tree = json.loads(
+        _gitlab_get(
+            generic.gitlab,
+            f"projects/{project}/repository/tree"
+            f"?ref={urllib.parse.quote(tag, safe='')}&per_page=100",
+        )
+    )
+    for entry in tree:
+        if entry["path"] == path and entry["type"] == "commit":
+            return str(entry["id"])
+    raise LookupError(f"{generic.repo} has no {path} submodule at {tag}")
 
 
-def _installed_patterns(
-    generic: GenericImage, dockerfile: str, tag: str
-) -> tuple[list[str], list[str]]:
-    """The pattern references the Dockerfile's ``ibek pattern install`` lines
-    install, those given on the line and those in each ``--list`` file, read
-    from the repository at ``tag``; and a warning for each argument that is
-    not understood."""
-    refs: list[str] = []
-    warnings: list[str] = []
-    for args in INSTALL_RE.findall(_join_continuations(dockerfile)):
-        words = iter(args.split())
-        for word in words:
-            option, eq, value = word.partition("=")
-            if option in ("--list", "-l", "--source", "-s"):
-                value = value if eq else next(words, "")
-                if option in ("--source", "-s"):
-                    warnings.append(
-                        f"ibek pattern install --source {value}: its patterns "
-                        f"are matched against the libraries they name"
-                    )
-                    continue
-                for line in _gitlab_file(generic, value, tag).splitlines():
-                    line = line.partition("#")[0].strip()
-                    if line:
-                        refs.append(line)
-            elif word.startswith("-"):
-                warnings.append(f"ibek pattern install: unknown option {word}")
-            else:
-                refs.append(word)
-    return refs, warnings
+def _copied_patterns(
+    generic: GenericImage, names: Sequence[str], tag: str
+) -> tuple[list[Pattern], list[str]]:
+    """The patterns ``names`` of the image's ibek-runtime-streamdevice
+    submodule, at the commit it pins at ``tag``, and a warning for each name
+    that is no pattern there.
 
-
-def _resolve_installed(refs: Iterable[str]) -> tuple[list[Pattern], list[str]]:
-    """The patterns ``refs`` name, each from its library at the release the
-    reference pins, and a warning for each reference that names none.
-
-    Raises PatternIndexError when a library release cannot be cloned.
+    Raises when the submodule's commit cannot be read or cloned.
     """
+    commit = _submodule_commit(generic, STREAMDEVICE_LIBRARY, tag)
+    release = library_release(STREAMDEVICE_LIBRARY, commit)
     patterns: list[Pattern] = []
     warnings: list[str] = []
-    for text in refs:
-        try:
-            ref = parse_ref(text)
-        except PatternError:
-            ref = None
-        if ref is None or not ref.library or not ref.version:
-            warnings.append(
-                f"installed pattern {text!r} is not library:module@version: not matched"
-            )
-            continue
-        if ref.library not in DEFAULT_LIBRARIES:
-            warnings.append(
-                f"installed pattern {text}: unknown library {ref.library}, not matched"
-            )
-            continue
-        pattern = library_release(ref.library, ref.version).patterns.get(ref.name)
+    for name in names:
+        pattern = release.patterns.get(name)
         if pattern is None:
             warnings.append(
-                f"installed pattern {text}: {ref.library} {ref.version} has no "
-                f"pattern {ref.name}, not matched"
+                f"copied pattern {STREAMDEVICE_LIBRARY}/{name}: "
+                f"{STREAMDEVICE_LIBRARY} {commit[:12]} has no pattern {name}, "
+                f"not matched"
             )
-            continue
-        patterns.append(pattern)
+        else:
+            patterns.append(pattern)
     return patterns, warnings
 
 
@@ -329,8 +302,9 @@ def _gitlab_candidate(
 ) -> Candidate:
     """Entity types of a GitLab generic IOC at ``tag``, else its latest
     release: those of the modules its Dockerfile builds with ``ansible.sh``,
-    of the runtime patterns it installs with ``ibek pattern install``, and the
-    ``base`` types every generic IOC has (ioc-generic's)."""
+    of the runtime patterns it copies from its ibek-runtime-streamdevice
+    submodule (whose ``ansible.sh`` lines build no module), and the ``base``
+    types every generic IOC has (ioc-generic's)."""
     cand = Candidate(generic)
     if not base:
         cand.problem = (
@@ -349,10 +323,9 @@ def _gitlab_candidate(
             )
             tag = str(latest["tag_name"])
         dockerfile = _gitlab_file(generic, "Dockerfile", tag)
-        installed, cand.warnings = _installed_patterns(generic, dockerfile, tag)
     except Exception as e:  # noqa: BLE001 -- unreachable, no token, no release
         cand.problem = (
-            f"cannot read its release, Dockerfile and pattern lists from "
+            f"cannot read its release and Dockerfile from "
             f"{generic.gitlab} (set {GITLAB_TOKEN_ENV}): {e}"
         )
         cand.failed = True
@@ -360,18 +333,18 @@ def _gitlab_candidate(
     cand.ref = f"{generic.image}:{tag}"
     models = support_models()
     types = set(base)
+    copied = list(dict.fromkeys(PATTERN_COPY_RE.findall(dockerfile)))
     for name, rest in ANSIBLE_RE.findall(dockerfile):
-        if "--tags" not in rest:
+        if "--tags" not in rest and name not in copied:
             types |= models.get(name, frozenset())
-    if installed:
+    if copied:
         try:
-            patterns, warnings = _resolve_installed(installed)
-        except Exception as e:  # noqa: BLE001 -- a library release not cloned
-            cand.problem = f"the patterns it installs are not known: {e}"
+            patterns, cand.warnings = _copied_patterns(generic, copied, tag)
+        except Exception as e:  # noqa: BLE001 -- submodule unread or not cloned
+            cand.problem = f"the patterns it copies are not known: {e}"
             cand.failed = True
             return cand
         cand.installed = tuple(patterns)
-        cand.warnings += warnings
         types |= _pattern_types(patterns)
     cand.types = frozenset(types)
     return cand
@@ -552,7 +525,7 @@ class Plan:
     source: str
     entries: list[Entry] = field(default_factory=list)
     images: list[dict[str, str]] = field(default_factory=list)
-    #: what could not be matched of the generic IOCs' pattern installs
+    #: what could not be matched of the generic IOCs' copied patterns
     image_warnings: list[str] = field(default_factory=list)
     #: steps that failed, so --apply writes nothing
     failures: list[str] = field(default_factory=list)
@@ -820,7 +793,7 @@ def _image_candidate(image: str) -> Candidate | None:
 
 def _installed_support_yamls(entry: Entry, config: Path) -> list[Path]:
     """The support YAMLs of the patterns an IOC's image installs, at the
-    releases it pins, for the modules its config does not vendor: the image
+    commit its submodule pins, for the modules its config does not vendor: the image
     has them in its ibek-defs, which this checkout's schema does not."""
     if not entry.image or entry.pattern_only:
         return []

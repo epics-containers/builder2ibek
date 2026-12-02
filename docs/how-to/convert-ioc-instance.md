@@ -197,10 +197,11 @@ its pattern or generic model.
   only listed. For a GitLab generic IOC that `beamline2yaml` knows
   (ioc-dlslinuxvac), which publishes no schema, the entity types are those of
   the modules its Dockerfile builds with `ansible.sh` and of the patterns it
-  installs with `ibek pattern install`, each at the library release the
-  install pins, read from GitLab at the tag given (`GITLAB_TOKEN`). A pattern
-  reference that names no pattern of its release is a warning, and adds no
-  types.
+  copies from its `ibek-runtime-streamdevice` submodule
+  (`COPY ibek-runtime-streamdevice/<pattern> ...`, then `ansible.sh <pattern>`,
+  which is that pattern, not a compiled module), at the commit the submodule
+  pins, read from GitLab at the tag given (`GITLAB_TOKEN`). A copied folder
+  that is no pattern at that commit is a warning, and adds no types.
 
 After the patterns, xml2yaml reports each module the IOC uses as one of:
 

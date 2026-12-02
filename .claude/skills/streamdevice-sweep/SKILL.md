@@ -206,6 +206,9 @@ line, minus:
   This is what excludes `vdct` (it installs VisualDCT into the developer stage and
   registers nothing for runtime; see `ibek-support/vdct/README.md`).
 - **`ioc`** — the generic IOC's own source.
+- **Runtime patterns** — a folder the Dockerfile `COPY`s from
+  `ibek-runtime-streamdevice/` is a pattern its `ansible.sh` line installs, not a
+  compiled module.
 
 Today that yields nine modules:
 

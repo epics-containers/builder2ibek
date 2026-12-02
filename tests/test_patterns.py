@@ -700,3 +700,16 @@ def test_beamline_module_has_no_default_conflict(index: PatternIndex, monkeypatc
     )
     entity = {"type": "BL21I.TTHBumpstripMonitor", "P": "X", "R": ":Y", "DESC": "d"}
     assert index.plan([entity]).patterns == [index.patterns["BL21I"]]
+
+
+def test_library_release_at_a_commit():
+    """An image's submodule pins a commit, which git clone --branch cannot take."""
+    library = next(lib for lib in PINNED_LIBRARIES if lib.name == STREAMDEVICE_LIBRARY)
+    commit = subprocess.run(
+        ["git", "-C", str(library), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    release = patterns.library_release(STREAMDEVICE_LIBRARY, commit)
+    assert release.patterns["QPC"].version == commit
