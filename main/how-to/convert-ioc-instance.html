@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.10.1.dev9+g60c852339 documentation</title>
+    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.10.1.dev11+g73775bf1e documentation</title>
   
   
   
@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=d9a65e65"></script>
+    <script src="../_static/documentation_options.js?v=6289b0dd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -670,10 +670,11 @@ alone, with a warning. With any other <code class="docutils literal notranslate"
 only listed. For a GitLab generic IOC that <code class="docutils literal notranslate"><span class="pre">beamline2yaml</span></code> knows
 (ioc-dlslinuxvac), which publishes no schema, the entity types are those of
 the modules its Dockerfile builds with <code class="docutils literal notranslate"><span class="pre">ansible.sh</span></code> and of the patterns it
-installs with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">install</span></code>, each at the library release the
-install pins, read from GitLab at the tag given (<code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code>). A pattern
-reference that names no pattern of its release is a warning, and adds no
-types.</p></li>
+copies from its <code class="docutils literal notranslate"><span class="pre">ibek-runtime-streamdevice</span></code> submodule
+(<code class="docutils literal notranslate"><span class="pre">COPY</span> <span class="pre">ibek-runtime-streamdevice/&lt;pattern&gt;</span> <span class="pre">...</span></code>, then <code class="docutils literal notranslate"><span class="pre">ansible.sh</span> <span class="pre">&lt;pattern&gt;</span></code>,
+which is that pattern, not a compiled module), at the commit the submodule
+pins, read from GitLab at the tag given (<code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code>). A copied folder
+that is no pattern at that commit is a warning, and adds no types.</p></li>
 </ul>
 <p>After the patterns, xml2yaml reports each module the IOC uses as one of:</p>
 <ul class="simple">
