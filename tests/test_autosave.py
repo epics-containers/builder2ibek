@@ -72,3 +72,30 @@ def test_autosave_level_needs_whole_number(tmp_path: Path):
 
     settings = (tmp_path / "levels_settings.req").read_text().splitlines()
     assert settings == ["$(P):ONE"]
+
+
+def test_autosave_stacked_tags(tmp_path: Path):
+    """
+    Several tags stacked above one record each contribute their fields, as in
+    leybold's read_int_floatE.template; a field named twice is saved once.
+    """
+    db = tmp_path / "stacked.template"
+    db.write_text(
+        "#% autosave 1 HIHI\n#% autosave 1 LOLO\n#% autosave 1 HIGH LOW\n"
+        "#% autosave 1 LOW\n#% autosave 0 VAL\n"
+        'record(ai, "$(P):RBV") {\n}\n'
+        '#% autosave 1 VAL\nrecord(ao, "$(P):NEXT") {\n}\n'
+    )
+
+    parse_templates(tmp_path, [db])
+
+    settings = (tmp_path / "stacked_settings.req").read_text().splitlines()
+    assert settings == [
+        "$(P):NEXT",
+        "$(P):RBV.HIGH",
+        "$(P):RBV.HIHI",
+        "$(P):RBV.LOLO",
+        "$(P):RBV.LOW",
+    ]
+    positions = (tmp_path / "stacked_positions.req").read_text().splitlines()
+    assert positions == ["$(P):RBV"]
