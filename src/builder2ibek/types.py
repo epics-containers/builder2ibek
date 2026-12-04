@@ -20,10 +20,12 @@ class Entity(dict[str, Any]):
     """
 
     _extra_entities: list["Entity | dict[str, Any]"]
+    _after_entities: list["Entity | dict[str, Any]"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         Entity._extra_entities = []
+        Entity._after_entities = []
 
     def __getattr__(self, __name: str) -> Any:
         if __name in self:
@@ -76,6 +78,13 @@ class Entity(dict[str, Any]):
 
     def get_extra_entities(self):
         return self._extra_entities
+
+    def add_entity_after(self, entity: dict[str, Any]):
+        """Add an entity that goes after this one, e.g. one that refers to it"""
+        self._after_entities.append(entity)
+
+    def get_after_entities(self):
+        return self._after_entities
 
     def delete_me(self):
         self.__command__ = "delete"
