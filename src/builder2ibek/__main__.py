@@ -1,9 +1,14 @@
+import os
 from pathlib import Path
 
 import typer
 
 from builder2ibek import __version__
-from builder2ibek.beamline2yaml import beamline2yaml_cli, gitlab_image_types
+from builder2ibek.beamline2yaml import (
+    DLS_GITLAB,
+    beamline2yaml_cli,
+    gitlab_image_types,
+)
 from builder2ibek.convert import convert_file
 from builder2ibek.db2autosave import parse_templates
 from builder2ibek.dbcompare import compare_dbs
@@ -33,6 +38,9 @@ def main(
     ),
 ):
     """Convert xmlbuilder assets to epics-containers assets"""
+    # ibek fetches a GitLab-hosted generic IOC's schema only from listed hosts
+    if not os.getenv("IBEK_GITLAB_HOSTS"):
+        os.environ["IBEK_GITLAB_HOSTS"] = DLS_GITLAB
 
 
 @cli.command()
@@ -180,7 +188,8 @@ def beamline2yaml(
     no IOC is started. It writes nothing when a pattern library, GitHub or
     GitLab lookup failed, and puts a replaced legacy folder back when its
     conversion or a runtime pattern fails. An IOC that fails the schema check
-    keeps its folder and is reported. GitLab generic IOCs need GITLAB_TOKEN.
+    keeps its folder and is reported. GitLab generic IOCs in a private project
+    need GITLAB_TOKEN.
     """
     code = beamline2yaml_cli(
         beamline,
