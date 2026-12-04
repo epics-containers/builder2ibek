@@ -127,6 +127,8 @@ from builder2ibek.vendor_patterns import (
 
 TEMPLATE = ".ioc_template"
 GITLAB_TOKEN_ENV = "GITLAB_TOKEN"
+# The GitLab server of the DLS generic IOCs
+DLS_GITLAB = "gitlab.diamond.ac.uk"
 LINUX_ARCH = "linux-x86_64"
 # ansible.sh <module> [args], at the start of a RUN or after && (on the same
 # line or a continuation line)
@@ -189,10 +191,10 @@ GENERIC_IMAGES: tuple[GenericImage, ...] = (
     _gh("ioc-terminalserver"),
     GenericImage(
         "controls/containers/iocs/ioc-dlslinuxvac",
-        "gitlab.diamond.ac.uk:5050/controls/containers/iocs/ioc-dlslinuxvac/"
+        f"{DLS_GITLAB}:5050/controls/containers/iocs/ioc-dlslinuxvac/"
         "ioc-dlslinuxvac-linux-runtime",
         streamdevice=True,
-        gitlab="gitlab.diamond.ac.uk",
+        gitlab=DLS_GITLAB,
     ),
 )
 
