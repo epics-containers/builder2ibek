@@ -47,6 +47,12 @@ def _run_update_schema():
     assert result.returncode == 0, f"update-schema failed:\n{result.stderr}"
 
 
+@pytest.fixture(autouse=True)
+def no_gitlab_hosts(monkeypatch):
+    """Keep the CLI's IBEK_GITLAB_HOSTS default from leaking between tests."""
+    monkeypatch.delenv("IBEK_GITLAB_HOSTS", raising=False)
+
+
 @pytest.fixture(scope="session")
 def ibek_defs(tmp_path_factory, worker_id):
     """Populate $EPICS_ROOT/ibek-defs from both support repos.

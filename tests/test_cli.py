@@ -13,7 +13,6 @@ def test_cli_version():
 def test_gitlab_hosts_default(monkeypatch):
     from builder2ibek.__main__ import main
 
-    monkeypatch.setenv("IBEK_GITLAB_HOSTS", "")
     main(version=None)
     assert os.environ["IBEK_GITLAB_HOSTS"] == "gitlab.diamond.ac.uk"
 
