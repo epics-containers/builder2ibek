@@ -81,7 +81,7 @@ uv run builder2ibek xml2yaml <path/to/IOC.xml> --yaml <output/ioc.yaml>
 # "blocked": reported, no folder written, a dev-c7 folder kept. --apply writes
 # nothing when a pattern library, GitHub or GitLab lookup failed.
 # GITHUB_TOKEN avoids the release API rate limit; GITLAB_TOKEN reads generic
-# IOCs in a private GitLab project (IBEK_GITLAB_HOSTS defaults to its host).
+# IOCs in a private GitLab project.
 uv run builder2ibek beamline2yaml <BL08J> --services-repo <path/to/services-repo>
 
 # Add a beamline's live Linux IOCs as dev-c7 legacy IOCs (dry run; --apply writes).

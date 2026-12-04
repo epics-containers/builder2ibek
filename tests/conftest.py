@@ -50,7 +50,9 @@ def _run_update_schema():
 @pytest.fixture(autouse=True)
 def no_gitlab_hosts(monkeypatch):
     """Keep the CLI's IBEK_GITLAB_HOSTS default from leaking between tests."""
-    monkeypatch.delenv("IBEK_GITLAB_HOSTS", raising=False)
+    # setenv first so teardown also removes a value the CLI callback wrote
+    monkeypatch.setenv("IBEK_GITLAB_HOSTS", "")
+    monkeypatch.delenv("IBEK_GITLAB_HOSTS")
 
 
 @pytest.fixture(scope="session")
