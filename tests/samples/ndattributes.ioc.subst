@@ -14,6 +14,12 @@ pattern
 	{ "738",     "BL99P-EA-DET-01", ":CAM:", "DET1.cam", "1",       "0"    }
 }
 
+file "ADAravis-BL99P-EA-DET-01.template" {
+pattern 
+	{ "P",               "R",     "PORT",     "TIMEOUT", "ADDR" }
+	{ "BL99P-EA-DET-01", ":CAM:", "DET1.cam", "1",       "0"    }
+}
+
 file "$(ADCORE)/db/NDProcess.template" {
 pattern 
 	{ "P",               "R",      "PORT",      "NDARRAY_PORT", "TIMEOUT", "ADDR", "NDARRAY_ADDR", "ENABLED", "SCANRATE", "QUEUE", "BLOCK", "XMLSIZE" }

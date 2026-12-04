@@ -415,6 +415,8 @@ def do_one_element(element: Element, entity: Entity, ioc: Generic_IOC):
 
     entity.type = f"{yaml_component}.{element.name}"
     new_xml = info.handler(entity, element.name, ioc)
+    # read now: making any other Entity resets this list
+    after_entities = list(entity.get_after_entities())
     # if the handler added some new entities add them into the IOC
     extras = entity.get_extra_entities()
     if extras:
@@ -437,6 +439,11 @@ def do_one_element(element: Element, entity: Entity, ioc: Generic_IOC):
         ioc.entities.remove(entity)
     else:
         add_defaults(entity, info.defaults)
+    where = [i for i, e in enumerate(ioc.entities) if e is entity]
+    for after_entity in reversed(after_entities if where else []):
+        fill_empty_attributes(after_entity)
+        drop_none_values(after_entity)
+        ioc.entities.insert(where[0] + 1, after_entity)
 
     fill_empty_attributes(entity)
     keep_text_attributes(entity)
