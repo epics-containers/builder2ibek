@@ -32,6 +32,9 @@ entities:
     PORT: DET1.cam
     R: ':CAM:'
 
+  - type: ADAravis.aravisSettings
+    camera: DET1.cam
+
   - type: ADCore.NDProcess
     ATTRIBUTES_FILE: |
       <Attributes>
