@@ -4,6 +4,10 @@
     "url": "https://epics-containers.github.io/builder2ibek/main/"
   },
   {
+    "version": "2.11.2",
+    "url": "https://epics-containers.github.io/builder2ibek/2.11.2/"
+  },
+  {
     "version": "2.11.1",
     "url": "https://epics-containers.github.io/builder2ibek/2.11.1/"
   },
