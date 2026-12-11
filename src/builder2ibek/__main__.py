@@ -17,6 +17,11 @@ from builder2ibek.hardware_status import hardware_status
 from builder2ibek.migrate_autosave import migrate_folder
 from builder2ibek.patterns import BeamlinePatternError
 from builder2ibek.reconvert import reconvert_cli
+from builder2ibek.seed_autosave import (
+    check_autosave,
+    default_namespace,
+    seed_autosave,
+)
 
 cli = typer.Typer()
 
@@ -273,6 +278,88 @@ def migrate_autosave(
             clean=clean,
             dry_run=dry_run,
         )
+    except (FileNotFoundError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@cli.command("seed-autosave")
+def seed_autosave_cmd(
+    old_ioc: str = typer.Argument(..., help="The dev-c7 IOC, e.g. BL05I-EA-IOC-03"),
+    new_iocs: list[str] = typer.Argument(
+        ..., help="The ibek IOCs that replace it, e.g. bl05i-ea-adam-01"
+    ),
+    namespace: str = typer.Option(
+        None,
+        "--namespace",
+        "-n",
+        help="Kubernetes namespace of the new IOCs (default: from EC_TARGET)",
+    ),
+    autosave_dir: Path = typer.Option(
+        None,
+        help="Folder of the old IOC's <OLD>_N.sav files "
+        "(default: the one /dls_sw/*/epics/autosave/<OLD>)",
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Snapshot and convert, print what would be copied where; no kubectl",
+    ),
+):
+    """
+    Seed the autosave of new ibek IOCs from the dev-c7 IOC they replace.
+
+    Snapshots the old IOC's latest <OLD>_N.sav files (retrying while one is
+    being written), converts them as migrate-autosave does, and copies the
+    result into /mounts/autosave/<new-ioc> through the namespace's
+    *-epics-pvcs pod. Each new IOC gets the old IOC's whole save set.
+
+    Cutover order: keep the new IOCs stopped (else they write an empty save
+    first), run this, ec stop the old IOC, then ec deploy the new ones. The old
+    IOC may keep running while this copies; settings changed after the copy
+    are not carried over.
+    """
+    try:
+        seed_autosave(
+            old_ioc,
+            new_iocs,
+            namespace or default_namespace(),
+            autosave_dir=autosave_dir,
+            dry_run=dry_run,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@cli.command("check-autosave")
+def check_autosave_cmd(
+    old_ioc: str = typer.Argument(..., help="The dev-c7 IOC, e.g. BL05I-EA-IOC-03"),
+    new_iocs: list[str] = typer.Argument(
+        ..., help="The ibek IOCs seeded from it, e.g. bl05i-ea-adam-01"
+    ),
+    services_repo: Path = typer.Option(
+        Path("."), help="Services repo holding services/<new-ioc>/config/ioc.yaml"
+    ),
+    autosave_dir: Path = typer.Option(
+        None,
+        help="Folder of the old IOC's <OLD>_N.sav files "
+        "(default: the one /dls_sw/*/epics/autosave/<OLD>)",
+    ),
+):
+    """
+    Check that new ibek IOCs restored the autosave seeded from the old IOC.
+
+    Compares every value the old IOC saved (its <OLD>_N.sav files, the seed's
+    source) under the device prefixes a new IOC's ioc.yaml names with the live
+    PV, read with caget, and prints autosave's own verdict,
+    <autosave P>SR_rebootStatusStr. Run it after the new IOCs have started. A
+    handful of differences can be normal (values a driver or device adjusts
+    after restore); dozens mean the restore did not happen. caget needs the
+    usual EPICS_CA_* environment.
+    """
+    try:
+        check_autosave(old_ioc, new_iocs, services_repo, autosave_dir=autosave_dir)
     except (FileNotFoundError, ValueError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
