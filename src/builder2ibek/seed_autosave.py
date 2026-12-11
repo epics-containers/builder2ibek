@@ -215,7 +215,9 @@ def caget_values(pvs: list[str]) -> dict[str, str]:
     """Live values of the connected ``pvs``."""
     live: dict[str, str] = {}
     for i in range(0, len(pvs), CAGET_CHUNK):
-        for line in _caget("-n", "-w", "2", *pvs[i : i + CAGET_CHUNK]).splitlines():
+        # -g 15: caget's default %g prints 6 digits, too few to compare
+        chunk = pvs[i : i + CAGET_CHUNK]
+        for line in _caget("-n", "-g", "15", "-w", "2", *chunk).splitlines():
             pv, _, value = line.partition(" ")
             if pv and "***" not in value:
                 live[pv] = value.strip()

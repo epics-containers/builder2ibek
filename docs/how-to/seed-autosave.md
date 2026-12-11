@@ -85,7 +85,7 @@ folder) and takes:
   `BL05I-MO-STEP-01` from `P: 'BL05I-MO-STEP-01:'`), to pick the saved PVs that
   belong to this IOC
 
-It reads those PVs with `caget`, which needs the usual `EPICS_CA_*`
+It reads those PVs with `caget -g 15`, which needs the usual `EPICS_CA_*`
 environment, and compares each with the saved value: equal as text, or as
 numbers to about 6 significant figures. Each `caget` is cut off after 30 s,
 since one can print its values and then hang through a CA gateway. Arrays are

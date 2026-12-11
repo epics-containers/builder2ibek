@@ -176,7 +176,7 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
             "BL05I-CG-GAS-01:NAME": "3 a r g",
             "BL05I-EA-ADAM-01:GONE": "*** Not connected (PV not found)",
         }
-        return "".join(f"{pv} {live[pv]}\n" for pv in cmd[4:] if pv in live)
+        return "".join(f"{pv} {live[pv]}\n" for pv in cmd[6:] if pv in live)
 
     run = FakeRun(caget)
     monkeypatch.setattr(sa.subprocess, "run", run)
@@ -190,7 +190,7 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
         "BL05I-EA-ADAM-01:SR_rebootStatusStr",
     ]
     # EU2K is not one of the IOC's prefixes, the @array@ line is skipped
-    assert sorted(run.calls[1][4:]) == [
+    assert sorted(run.calls[1][6:]) == [
         "BL05I-CG-GAS-01:NAME",
         "BL05I-EA-ADAM-01:GAIN",
         "BL05I-EA-ADAM-01:GONE",
