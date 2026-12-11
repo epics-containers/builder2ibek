@@ -54,6 +54,12 @@ See [ibek-concepts](../ibek-concepts/SKILL.md) for full details. Key reminders:
 - Macros without defaults → required params; with defaults → optional params
 - Infer `type: float`/`int`/`str` from EPICS record field usage (don't default
   to str — type mismatches cause schema validation failures)
+- A macro that fills an integer, enum or menu field must be `type: int`, never
+  `float`: VAL of longout/longin/mbbo/mbbi/bo/bi/busy, and fields such as NELM,
+  PREC, SCAN, PINI, PHAS, PRIO, NOBT, SHFT, MASK. ibek renders a float as `600.0`,
+  and EPICS rejects that in an integer field (`Can't set "X.VAL" to "600.0"`),
+  which stops `dbLoadRecords` part way through `ioc.db`. Check the field type in
+  the record's dbd, not the macro's meaning ("seconds" can still be an integer).
 - **Prefer fixing support YAML types over converter coercions:** when XML parses
   a numeric value (e.g. `0.5`) but the support YAML has `type: str`, change the
   support YAML param to `type: float` (or `int`) rather than adding a `str()`
