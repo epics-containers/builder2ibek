@@ -152,8 +152,10 @@ an NDAttributes XML a model takes as an argument, is always vendored, with
 support YAML in `ibek-support*` (an `ibek-support-dls` submodule that is not
 checked out, say), the models it creates cannot be known, so every pattern is
 vendored whole, with a warning. To add by hand an entity of a model the
-instance has not vendored, run `ibek pattern add` again with a `--model` for
-each model the IOC uses, the new one included. In a services repo the
+instance has not vendored, run `ibek pattern add` again with every `--model`
+and `--only` that the pattern's `select:` in `runtime-lock.yaml` lists, plus a
+`--model` for the new one: ibek replaces the selection, so a model left out
+loses its files. In a services repo the
 `ioc.yaml` schema header always names the instance's own `../ioc.schema.json`,
 whether or not a pattern is added. That is the header the services repo's
 `ibek-ioc-schema` pre-commit hook writes whenever it can generate the schema;
@@ -249,7 +251,8 @@ also needs a token in `GITLAB_TOKEN`. Without the schema every pattern is added.
 A pattern already in `runtime-lock.yaml` is never moved to another version;
 move it with `ibek pattern update`. When it is locked at the latest release and
 its locked models are not the ones the IOC uses, it is added again at that
-release with the models in use. A pattern locked at an older release, or with
+release with the models in use; a pattern vendored whole is narrowed this way
+too. A pattern locked at an older release, or with
 files picked by hand (`--include`, `--exclude`, or an `--only` of its own), is
 left as it is, with a note. Any other `--yaml` path only lists the patterns and
 the image. `BUILDER2IBEK_PATTERN_TAG`, `BUILDER2IBEK_SUPPORT_PATTERN_TAG` and
