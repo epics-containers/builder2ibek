@@ -242,11 +242,11 @@ def check_ioc(ioc: str, ioc_yaml: Path, saved: dict[str, str]) -> None:
     autosave_p, prefixes = read_ioc_yaml(ioc_yaml)
     print(f"=== {ioc} ({' '.join(prefixes)})")
     if autosave_p:
-        status = _caget("-t", "-w", "2", f"{autosave_p}SR_rebootStatusStr").strip()
-        if not status:
+        out = _caget("-t", "-w", "2", f"{autosave_p}SR_rebootStatusStr")
+        if not out:  # caget prints a line even for an empty string value
             print(f"  {autosave_p}SR_rebootStatusStr not connected: is {ioc} running?")
             return
-        print(f"  reboot status: {status}")
+        print(f"  reboot status: {out.strip()}")
     else:
         print("  no autosave.Autosave entity")
     pvs = [pv for pv in saved if pv.startswith(tuple(prefixes))] if prefixes else []

@@ -195,9 +195,7 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
     assert run.calls[1][:6] == ["caget", "-n", "-g", "15", "-w", "2"]
     # then one at a time, after the batch printed nothing
     singles = run.calls[2:]
-    assert all(
-        c[:7] == ["caget", "-n", "-g", "15", "-w", "1"] + c[6:7] for c in singles
-    )
+    assert all(c == ["caget", "-n", "-g", "15", "-w", "1", c[6]] for c in singles)
     assert sorted(c[6] for c in singles) == sorted(run.calls[1][6:])
     assert sorted(run.calls[1][6:]) == [
         "BL05I-CG-GAS-01:NAME",
