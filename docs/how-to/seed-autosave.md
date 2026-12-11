@@ -35,9 +35,11 @@ it after the copy are not carried over.
 uv run builder2ibek seed-autosave <OLD-IOC> <new-ioc> [<new-ioc> ...] [OPTIONS]
 ```
 
-It finds the old IOC's saves in the one folder that matches
-`/dls_sw/*/epics/autosave/<OLD-IOC>/<OLD-IOC>_0.sav`, and stops if there is none
-or more than one; `--autosave-dir` names the folder instead. It copies the
+It finds the old IOC's saves in the folder that matches
+`/dls_sw/*/epics/autosave/<OLD-IOC>/<OLD-IOC>_0.sav`, and stops if there is
+none. Some IOCs have a stale copy under another domain: of several folders it
+takes the one saved most recently and names the others. `--autosave-dir` names
+the folder instead. It copies the
 current `<OLD-IOC>_N.sav` files to a snapshot, copying again (up to 5 times, 5 s
 apart) while a file lacks its closing `<END>` line, because the old IOC may be
 writing it. The snapshot is converted to `autosave_positions.sav` and

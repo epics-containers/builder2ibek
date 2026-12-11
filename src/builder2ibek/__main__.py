@@ -1,4 +1,5 @@
 import os
+import subprocess
 from pathlib import Path
 
 import typer
@@ -278,7 +279,7 @@ def migrate_autosave(
             clean=clean,
             dry_run=dry_run,
         )
-    except (FileNotFoundError, ValueError) as exc:
+    except (FileNotFoundError, ValueError, subprocess.CalledProcessError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
 
@@ -327,7 +328,7 @@ def seed_autosave_cmd(
             autosave_dir=autosave_dir,
             dry_run=dry_run,
         )
-    except (FileNotFoundError, ValueError) as exc:
+    except (FileNotFoundError, ValueError, subprocess.CalledProcessError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
 

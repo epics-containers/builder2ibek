@@ -21,7 +21,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 
 from builder2ibek.devc7 import DLS_SW
-from builder2ibek.migrate_autosave import find_legacy_set, migrate_folder
+from builder2ibek.migrate_autosave import _is_data, find_legacy_set, migrate_folder
 
 AUTOSAVE_MOUNT = "/mounts/autosave"
 END = "<END>"
@@ -36,17 +36,20 @@ CAGET_TIMEOUT = 30
 
 
 def find_autosave_dir(old: str, dls_sw: Path = DLS_SW) -> Path:
-    """The one ``<dls_sw>/*/epics/autosave/<old>`` folder holding ``<old>_0.sav``."""
-    found = sorted(p.parent for p in dls_sw.glob(f"*/epics/autosave/{old}/{old}_0.sav"))
+    """
+    The ``<dls_sw>/*/epics/autosave/<old>`` folder holding ``<old>_0.sav``;
+    of several (a stale copy under another domain), the most recently saved.
+    """
+    found = sorted(
+        dls_sw.glob(f"*/epics/autosave/{old}/{old}_0.sav"),
+        key=lambda p: p.stat().st_mtime,
+    )
     if not found:
         raise FileNotFoundError(f"no {dls_sw}/*/epics/autosave/{old}/{old}_0.sav")
     if len(found) > 1:
-        folders = ", ".join(str(f) for f in found)
-        raise ValueError(
-            f"{old} has more than one autosave folder: {folders}. "
-            "Pick one with --autosave-dir."
-        )
-    return found[0]
+        others = ", ".join(str(p.parent) for p in found[:-1])
+        print(f"{old} also has older autosave folders, not used: {others}")
+    return found[-1].parent
 
 
 def default_namespace() -> str | None:
@@ -86,7 +89,7 @@ def _kubectl(namespace: str, *args: str) -> str:
         ["kubectl", "-n", namespace, *args],
         check=True,
         text=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
     ).stdout
 
 
@@ -186,7 +189,7 @@ def saved_values(src: Path, old: str) -> dict[str, str]:
     values: dict[str, str] = {}
     for path in find_legacy_set(src, old).values():
         for line in path.read_text(encoding="latin-1").splitlines():
-            if not line.strip() or line.startswith(("#", END)) or "@array@" in line:
+            if not _is_data(line) or "@array@" in line:
                 continue
             pv, _, value = line.partition(" ")
             values[pv] = value.strip()

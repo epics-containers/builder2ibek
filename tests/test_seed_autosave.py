@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 
@@ -41,11 +42,11 @@ def test_find_autosave_dir_none(tmp_path: Path):
         sa.find_autosave_dir(OLD, tmp_path)
 
 
-def test_find_autosave_dir_ambiguous(tmp_path: Path):
-    _write_saves(tmp_path / "i05/epics/autosave" / OLD)
-    _write_saves(tmp_path / "i05-1/epics/autosave" / OLD)
-    with pytest.raises(ValueError, match="--autosave-dir"):
-        sa.find_autosave_dir(OLD, tmp_path)
+def test_find_autosave_dir_takes_newest(tmp_path: Path):
+    stale = _write_saves(tmp_path / "i05/epics/autosave" / OLD)
+    live = _write_saves(tmp_path / "i05-1/epics/autosave" / OLD)
+    os.utime(stale / f"{OLD}_0.sav", (1, 1))
+    assert sa.find_autosave_dir(OLD, tmp_path) == live
 
 
 @pytest.mark.parametrize(
@@ -68,13 +69,13 @@ def test_snapshot_retries_until_end(tmp_path: Path, monkeypatch):
     dest = tmp_path / "snap"
     dest.mkdir()
 
-    def finish_writing(_):
+    sleeps: list[float] = []
+
+    def finish_writing(seconds: float):
+        sleeps.append(seconds)
         (src / f"{OLD}_1.sav").write_text(SAVE_1)
 
-    sleeps = []
-    monkeypatch.setattr(
-        sa.time, "sleep", lambda s: (sleeps.append(s), finish_writing(s))
-    )
+    monkeypatch.setattr(sa.time, "sleep", finish_writing)
     sa.snapshot(src, OLD, dest)
     assert len(sleeps) == 1
     assert (dest / f"{OLD}_1.sav").read_text() == SAVE_1
