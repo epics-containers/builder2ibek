@@ -152,8 +152,7 @@ def seed_autosave(
         print(f"using {namespace}/{pod}")
         for ioc in new_iocs:
             copy_to_pod(namespace, pod, files, ioc)
-    print(f"\nDone. Now stop the old IOC: ec stop {old.lower()}")
-    print("then deploy the new ones:")
+    print(f"\nDone. With {old.lower()} stopped, deploy the new IOCs:")
     for ioc in new_iocs:
         print(f"  ec deploy -y {ioc} <version>")
 

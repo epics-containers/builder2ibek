@@ -316,9 +316,8 @@ def seed_autosave_cmd(
     *-epics-pvcs pod. Each new IOC gets the old IOC's whole save set.
 
     Cutover order: keep the new IOCs stopped (else they write an empty save
-    first), run this, ec stop the old IOC, then ec deploy the new ones. The old
-    IOC may keep running while this copies; settings changed after the copy
-    are not carried over.
+    first), ec stop the old IOC (so its last save is final), run this, then
+    ec deploy the new ones.
     """
     try:
         seed_autosave(

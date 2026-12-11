@@ -11,13 +11,14 @@ carry the old IOC's saved values across and confirm they arrived:
 ## Cutover order
 
 1. Keep the new IOCs stopped. A running IOC writes its own save over the seed.
-2. Seed them:
+2. Stop the old IOC: `ec stop bl05i-ea-ioc-03`. Its last save is then the
+   final one, so no setting changed on it is lost.
+3. Seed the new IOCs:
 
    ```bash
    uv run builder2ibek seed-autosave BL05I-EA-IOC-03 bl05i-ea-adam-01 bl05i-ea-eu2k-01
    ```
 
-3. Stop the old IOC: `ec stop bl05i-ea-ioc-03`.
 4. Deploy the new IOCs: `ec deploy -y <new-ioc> <version>` for each.
 5. Once they have started, check them:
 
@@ -26,8 +27,7 @@ carry the old IOC's saved values across and confirm they arrived:
        --services-repo /path/to/i05-services
    ```
 
-The old IOC may keep running while `seed-autosave` copies. Settings changed on
-it after the copy are not carried over.
+The PVs are not served between steps 2 and 4.
 
 ## seed-autosave
 

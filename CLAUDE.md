@@ -95,7 +95,7 @@ uv run builder2ibek hardware-status <path/to/services-repo>
 
 # Seed new ibek IOCs' autosave from the dev-c7 IOC they replace, then check the
 # restore against live PVs (caget, read only). Cutover: keep the new IOCs
-# stopped, seed, ec stop <old>, ec deploy the new ones, check
+# stopped, ec stop <old>, seed, ec deploy the new ones, check
 # (see docs/how-to/seed-autosave.md). --namespace defaults from EC_TARGET.
 uv run builder2ibek seed-autosave <OLD-IOC> <new-ioc>... [--dry-run]
 uv run builder2ibek check-autosave <OLD-IOC> <new-ioc>... --services-repo <path>
