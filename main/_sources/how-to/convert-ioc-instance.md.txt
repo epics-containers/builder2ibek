@@ -228,8 +228,10 @@ For a mixed IOC on a generic IOC image hosted on a GitLab registry, builder2ibek
 and `ibek pattern add` can fetch the image's published schema only when that
 GitLab server is listed in `IBEK_GITLAB_HOSTS`, a comma-separated list of
 `host[:port]` entries (a bare host means HTTPS on port 443; in a GitLab CI job
-ibek also adds `CI_SERVER_HOST` itself), with a token in
-`GITLAB_TOKEN` for a private project. Without it every pattern is added.
+ibek also adds `CI_SERVER_HOST` itself). When `IBEK_GITLAB_HOSTS` is unset or
+empty, builder2ibek sets it to `gitlab.diamond.ac.uk`, for itself and the
+`ibek pattern add` it runs; a value you set is kept as it is. A private project
+also needs a token in `GITLAB_TOKEN`. Without the schema every pattern is added.
 
 A pattern already in `runtime-lock.yaml` is left at its locked version; move it
 with `ibek pattern update`. Any other `--yaml` path only lists the patterns and

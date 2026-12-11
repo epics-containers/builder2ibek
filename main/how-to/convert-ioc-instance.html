@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.11.2.dev2+g02123f9b9 documentation</title>
+    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.11.3.dev10+g49551400c documentation</title>
   
   
   
@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=e519e88c"></script>
+    <script src="../_static/documentation_options.js?v=4e4dfdd1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -429,6 +429,7 @@
 <li class="toctree-l1"><a class="reference internal" href="hardware-status.html">Make a Hardware Status Screen</a></li>
 <li class="toctree-l1"><a class="reference internal" href="autosave.html">Generating autosave req files from DB templates</a></li>
 <li class="toctree-l1"><a class="reference internal" href="migrate-autosave.html">Migrating saved autosave values to an ibek IOC</a></li>
+<li class="toctree-l1"><a class="reference internal" href="seed-autosave.html">Seeding and checking the autosave of a cutover</a></li>
 <li class="toctree-l1"><a class="reference internal" href="verify-with-devcontainer.html">Verify a converted IOC using db-compare</a></li>
 <li class="toctree-l1"><a class="reference internal" href="create-converter.html">Create a builder2ibek converter for a support module</a></li>
 <li class="toctree-l1"><a class="reference internal" href="contribute.html">Contribute to the project</a></li>
@@ -700,8 +701,10 @@ reported, but no folder is written and a dev-c7 legacy folder is kept.</p>
 and <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span></code> can fetch the image’s published schema only when that
 GitLab server is listed in <code class="docutils literal notranslate"><span class="pre">IBEK_GITLAB_HOSTS</span></code>, a comma-separated list of
 <code class="docutils literal notranslate"><span class="pre">host[:port]</span></code> entries (a bare host means HTTPS on port 443; in a GitLab CI job
-ibek also adds <code class="docutils literal notranslate"><span class="pre">CI_SERVER_HOST</span></code> itself), with a token in
-<code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> for a private project. Without it every pattern is added.</p>
+ibek also adds <code class="docutils literal notranslate"><span class="pre">CI_SERVER_HOST</span></code> itself). When <code class="docutils literal notranslate"><span class="pre">IBEK_GITLAB_HOSTS</span></code> is unset or
+empty, builder2ibek sets it to <code class="docutils literal notranslate"><span class="pre">gitlab.diamond.ac.uk</span></code>, for itself and the
+<code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span></code> it runs; a value you set is kept as it is. A private project
+also needs a token in <code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code>. Without the schema every pattern is added.</p>
 <p>A pattern already in <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code> is left at its locked version; move it
 with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">update</span></code>. Any other <code class="docutils literal notranslate"><span class="pre">--yaml</span></code> path only lists the patterns and
 the image. <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_PATTERN_TAG</span></code>, <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_SUPPORT_PATTERN_TAG</span></code> and
