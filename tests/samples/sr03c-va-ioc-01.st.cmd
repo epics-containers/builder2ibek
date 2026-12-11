@@ -2,12 +2,12 @@
 
 cd ""
 
-epicsEnvSet EPICS_TZ GMT0BST
-epicsEnvSet STREAM_PROTOCOL_PATH /epics/runtime/protocol/
-epicsEnvSet EPICS_CA_AUTO_ADDR_LIST NO
-epicsEnvSet EPICS_CA_ADDR_LIST 172.23.207.255
-epicsEnvSet EPICS_CAS_AUTO_BEACON_ADDR_LIST NO
-epicsEnvSet EPICS_CAS_BEACON_ADDR_LIST 172.23.194.157 172.23.194.216 172.23.194.105
+epicsEnvSet EPICS_TZ "GMT0BST"
+epicsEnvSet STREAM_PROTOCOL_PATH "/epics/runtime/protocol/"
+epicsEnvSet EPICS_CA_AUTO_ADDR_LIST "NO"
+epicsEnvSet EPICS_CA_ADDR_LIST "172.23.207.255"
+epicsEnvSet EPICS_CAS_AUTO_BEACON_ADDR_LIST "NO"
+epicsEnvSet EPICS_CAS_BEACON_ADDR_LIST "172.23.194.157 172.23.194.216 172.23.194.105"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase

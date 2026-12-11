@@ -667,6 +667,25 @@ def generic_modules(root: Path = _project_root) -> frozenset[str]:
     return frozenset(found)
 
 
+@cache
+def generic_sub_entities(
+    root: Path = _project_root,
+) -> dict[tuple[str, str], frozenset[str]]:
+    """The entity types each generic model in this checkout's ibek-support*
+    creates as sub-entities, by (module, model); models with none are left out.
+    A build-time model can create a pattern's entities (SR-VA makes mks937a
+    ones), so a pattern vendored by model needs those models' files too."""
+    yml = YAML(typ="safe", pure=True)
+    found: dict[tuple[str, str], frozenset[str]] = {}
+    for support_yaml in root.glob("ibek-support*/*/*.ibek.support.yaml"):
+        data = yml.load(support_yaml.read_text()) or {}
+        for model in data.get("entity_models") or []:
+            types = {str(s["type"]) for s in model.get("sub_entities") or []}
+            if types:
+                found[(str(data.get("module")), model["name"])] = frozenset(types)
+    return found
+
+
 def _clone(library: str, tag: str) -> Path:
     """Shallow-clone one library at a tag or commit; returns its checkout,
     removed at exit (an index reads support YAMLs as it needs them)."""

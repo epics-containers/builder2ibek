@@ -19,8 +19,15 @@ IOC image's schema, or with no image set, every pattern is added.
 
 Each pattern is added with ``ibek pattern add``, which clones the library and
 writes the files, ``runtime-lock.yaml``, ``ioc.schema.json`` and the
-``ioc.yaml`` schema header. A pattern ``runtime-lock.yaml`` already holds is
-left as it is.
+``ioc.yaml`` schema header. It is given ``--model`` for each of the pattern's
+models the IOC uses, so only their files are vendored, and ``--only`` for each
+file it vendors that no model loads (an NDAttributes XML a model takes as an
+argument). When an entity's module has no support YAML in ``ibek-support*``,
+the models it creates are unknown, so every pattern is vendored whole. A
+pattern ``runtime-lock.yaml`` already holds keeps its version; when that is the
+latest release, it is added again when its selection is not the one the IOC
+needs, unless the selection was made by hand (an ``include``, an ``exclude``,
+or an ``only`` other than the one builder2ibek would pass).
 
 An ``ioc.yaml`` that is not ``<instance>/config/ioc.yaml`` gets nothing: the
 patterns and the image are only reported.
@@ -55,6 +62,7 @@ from typing import Any
 import truststore
 from ibek.globals import RUNTIME_LOCK_NAME
 from ibek.pattern_cmds.lock import RuntimeLock
+from ibek.pattern_cmds.manifest import plan_vendor
 from ibek.pattern_cmds.schema import (
     SchemaFetchError,
     SchemaNotFoundError,
@@ -71,6 +79,7 @@ from builder2ibek.patterns import (
     PatternPlan,
     cache_outcome,
     generic_modules,
+    generic_sub_entities,
     is_beamline_module,
     latest_tag,
     module_of,
@@ -318,6 +327,66 @@ def sub_entity_args(
     return {t: frozenset(args) for t, args in found.items()}
 
 
+def used_models(
+    entities: Iterable[Mapping[str, Any]],
+    pattern: Pattern,
+    patterns: Iterable[Pattern] = (),
+) -> list[str]:
+    """The pattern's models that the IOC uses, sorted: what ``ibek pattern add
+    --model`` vendors the files of.
+
+    A model is used when an entity has its type, or when a used model of any
+    module creates it as a sub-entity: a pattern of ``patterns`` (or
+    ``pattern``) by its index, a build-time model by its support YAML in
+    ibek-support* (SR-VA's models create mks937a entities).
+    """
+    subs: dict[tuple[str, str], set[str]] = {
+        key: set(types) for key, types in generic_sub_entities().items()
+    }
+    for p in (*patterns, pattern):
+        for model, entity_type, _ in p.sub_entities:
+            subs.setdefault((p.module, model), set()).add(entity_type)
+    todo = [str(e["type"]) for e in entities]
+    seen: set[str] = set()
+    while todo:
+        entity_type = todo.pop()
+        if entity_type in seen:
+            continue
+        seen.add(entity_type)
+        module, _, model = entity_type.partition(".")
+        todo += subs.get((module, model), ())
+    return sorted(
+        model
+        for module, _, model in (t.partition(".") for t in seen)
+        if module == pattern.module
+    )
+
+
+# the files ``ibek pattern add --model`` vendors by model
+_MODEL_FILES = re.compile(
+    r"\.(template|db|req|proto|protocol)$|\.pvi\.device\.yaml$|\.ibek\.support\.yaml$"
+)
+
+
+def extra_files(pattern: Pattern) -> list[str]:
+    """The files a full vendor of the pattern writes that ``--model`` cannot
+    tie to a model, pattern-relative and sorted: an NDAttributes XML a model
+    takes as an argument (detectorPlugins' gdaPluginsStats.xml). They are
+    always vendored."""
+    folder = pattern.support_yaml.parent
+    if not pattern.support_yaml.is_file():
+        return []
+    try:
+        plan = plan_vendor(folder)
+    except (OSError, PatternError):
+        return []
+    return sorted(
+        str(src.relative_to(folder))
+        for src, _ in plan
+        if not _MODEL_FILES.search(src.name)
+    )
+
+
 def pattern_gaps(
     entities: Sequence[Mapping[str, Any]],
     patterns: Iterable[Pattern],
@@ -334,12 +403,7 @@ def pattern_gaps(
     """
     gaps: dict[str, str] = {}
     for pattern in patterns:
-        used = {
-            str(e["type"]).partition(".")[2]
-            for e in entities
-            if module_of(e) == pattern.module
-        }
-        needs = sub_entity_args(pattern, used)
+        needs = sub_entity_args(pattern, used_models(entities, pattern))
         missing = sorted(needs.keys() - image_types)
         if missing:
             gaps[pattern.module] = (
@@ -623,9 +687,25 @@ def _vendor(
         if not done and current:
             image = current  # values.yaml still names it
 
+    # a module with no support YAML here may create pattern entities that
+    # used_models cannot see, so then every pattern is vendored whole
+    unknown = sorted(
+        {module_of(e) for e in entities}
+        - {p.module for p in plan.patterns}
+        - generic_modules()
+    )
+    if unknown and todo:
+        report.warnings.append(
+            f"no support YAML in ibek-support* for {', '.join(unknown)}: "
+            f"runtime patterns are vendored whole, not by model"
+        )
+
     lock = RuntimeLock(instance / RUNTIME_LOCK_NAME)
     added = False
     for pattern in todo:
+        models = [] if unknown else used_models(entities, pattern, plan.patterns)
+        extra = extra_files(pattern)
+        only = extra if models else []
         locked = lock.patterns.get(pattern.module)
         if locked is not None:
             if locked.version != pattern.version:
@@ -633,13 +713,30 @@ def _vendor(
                     f"{pattern.module} stays at {locked.version} as "
                     f"{RUNTIME_LOCK_NAME} has it, not {pattern.version}"
                 )
-            continue
-        result = _ibek("pattern", "add", pattern.ref, str(instance))
+                continue
+            select = locked.select
+            if select is not None and (
+                select.include or select.exclude or select.only and select.only != extra
+            ):
+                report.notes.append(
+                    f"{pattern.module} keeps the file selection "
+                    f"{RUNTIME_LOCK_NAME} has for it"
+                )
+                continue
+            if select is not None and select.only == only and select.models == models:
+                continue
+            if select is None and not models:
+                continue
+            # added again: the files follow the models in use
+        args = [arg for model in models for arg in ("--model", model)]
+        args += [arg for file in only for arg in ("--only", file)]
+        ref = pattern.ref
+        result = _ibek("pattern", "add", ref, str(instance), *args)
         if result.returncode == 0:
-            report.notes.append(f"added runtime pattern {pattern.ref}")
+            report.notes.append(f"added runtime pattern {ref}")
             added = True
         else:
-            error = f"ibek pattern add {pattern.ref} failed: {result.stderr.strip()}"
+            error = f"ibek pattern add {ref} failed: {result.stderr.strip()}"
             report.warnings.append(error)
             report.errors.append(error)
     if not added and lock.patterns:
