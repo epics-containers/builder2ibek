@@ -141,8 +141,7 @@ notes). Commit them alongside the IOC instance if you want the migrated values
 under version control.
 
 To replace a dev-c7 IOC with ibek IOCs on a Kubernetes beamline,
-[](seed-autosave.md) does steps 2 and 3 below in one command, while the old
-IOC still runs.
+[](seed-autosave.md) does steps 2 and 3 below in one command.
 
 On a Kubernetes beamline, each domain has one shared autosave PVC,
 `<domain>-autosave-claim`. The `<domain>-epics-pvcs` pod mounts it at
