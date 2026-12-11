@@ -174,9 +174,11 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
             "BL05I-EA-ADAM-01:POS.VAL": "1.5000001",
             "BL05I-EA-ADAM-01:GAIN": "4",
             "BL05I-CG-GAS-01:NAME": "3 a r g",
-            "BL05I-EA-ADAM-01:GONE": "*** Not connected (PV not found)",
         }
-        return "".join(f"{pv} {live[pv]}\n" for pv in cmd[6:] if pv in live)
+        # like R7 caget: one PV that does not connect empties the whole output
+        if any(pv not in live for pv in cmd[6:]):
+            return ""
+        return "".join(f"{pv}   {live[pv]}\n" for pv in cmd[6:])
 
     run = FakeRun(caget)
     monkeypatch.setattr(sa.subprocess, "run", run)
@@ -190,6 +192,9 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
         "BL05I-EA-ADAM-01:SR_rebootStatusStr",
     ]
     # EU2K is not one of the IOC's prefixes, the @array@ line is skipped
+    assert run.calls[1][:6] == ["caget", "-n", "-g", "15", "-w", "2"]
+    # then one at a time, after the batch printed nothing
+    assert sorted(c[6] for c in run.calls[2:]) == sorted(run.calls[1][6:])
     assert sorted(run.calls[1][6:]) == [
         "BL05I-CG-GAS-01:NAME",
         "BL05I-EA-ADAM-01:GAIN",

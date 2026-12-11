@@ -211,16 +211,26 @@ def _caget(*args: str) -> str:
         return out.decode() if isinstance(out, bytes) else out
 
 
+def _caget_into(live: dict[str, str], pvs: list[str], wait: str) -> None:
+    # -g 15: caget's default %g prints 6 digits, too few to compare
+    for line in _caget("-n", "-g", "15", "-w", wait, *pvs).splitlines():
+        pv, _, value = line.partition(" ")
+        if pv and "***" not in value:
+            live[pv] = value.strip()
+
+
 def caget_values(pvs: list[str]) -> dict[str, str]:
     """Live values of the connected ``pvs``."""
     live: dict[str, str] = {}
     for i in range(0, len(pvs), CAGET_CHUNK):
-        # -g 15: caget's default %g prints 6 digits, too few to compare
         chunk = pvs[i : i + CAGET_CHUNK]
-        for line in _caget("-n", "-g", "15", "-w", "2", *chunk).splitlines():
-            pv, _, value = line.partition(" ")
-            if pv and "***" not in value:
-                live[pv] = value.strip()
+        _caget_into(live, chunk, "2")
+        # caget prints nothing for a whole call when one PV does not connect:
+        # read the rest one at a time; a PV that still prints nothing is dead
+        if any(pv not in live for pv in chunk):
+            for pv in chunk:
+                if pv not in live:
+                    _caget_into(live, [pv], "1")
     return live
 
 
