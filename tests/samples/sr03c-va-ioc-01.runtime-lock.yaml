@@ -1,8 +1,14 @@
-version: 1
+version: 4
 patterns:
   digitelMpc:
     version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
+    select:
+      models:
+      - digitelMpc
+      - digitelMpcIonp
+      - digitelMpcIonpGroup
+      - digitelMpcTspGroup
     files:
       config/digitelMpc.ibek.support.yaml: sha256:d84c9ec62a9ef474ca73860c29575ef5c6478ec3b1a438c6b2e3d98fb6035309
       config/digitelMpc.proto: sha256:33f743e9b35ba1e6a39ce8228187a2ab94b927136eeb6ba90637644b444eee80
@@ -12,30 +18,27 @@ patterns:
       config/digitelMpcIonp.template: sha256:51d5d33f39ff216823396cecd1bff37d881cb04db468d32fbae331a72dcb9c51
       config/digitelMpcIonpGroup.pvi.device.yaml: sha256:43b8b92f323d45a38de3bdd76658d169fcad479a90a2e8f1229dc095b656b5cf
       config/digitelMpcIonpGroup.template: sha256:a57e4005115f858228d70f4b3954928e977983b6077736cd7e89d9361d598d1f
-      config/digitelMpcIonpSps.pvi.device.yaml: sha256:d28cbf532f39f435415b77efbe35bcb066e1cbd171572f559145e8cf777ed0fb
-      config/digitelMpcIonpSps.template: sha256:d2e0f50748a8ad09cb299fb0b13690dbe1a0417107015c7bda5b2473523d3735
-      config/digitelMpcTsp.pvi.device.yaml: sha256:58294bb53862b88785e9c5ffddb38be8194d4ee27b119c48597e8a9da8285fca
-      config/digitelMpcTsp.template: sha256:f25c3992857eb7f97173603281267a09f49aeef1401020610fdd58ac9de969bb
-      config/digitelMpcTspDummy.pvi.device.yaml: sha256:eaa91a6fe756cf05990d757eceb9d587a14229ea74aa66fc663eed6e1a7110f2
-      config/digitelMpcTspDummy.template: sha256:3383955a39db856a0646e5c69dd2919a1066abf2e5c969f1725a3c286b646a25
       config/digitelMpcTspGroup.pvi.device.yaml: sha256:2a25b4fa9b5bdf538689dfd54e29fa3986ec73f70de563c7c75371d9e4be7877
       config/digitelMpcTspGroup.template: sha256:331b23724b085866b29442e9b872b894865899f49c04eef77a7823752c002fc6
       config/digitelMpcq.proto: sha256:a28dcb52b0e150f0950386f8826c7b515007b9c6a8bbc794eb1b94b432489ee6
-      config/digitelMpcqTsp.pvi.device.yaml: sha256:1c1435c8baa34d8dc7efd8db3c81ca238ca1ec9e759c8a12c00ebaf5c7fb70f9
-      config/digitelMpcqTsp.template: sha256:0224082fb485c5a444552e3262e0dec445859be9cdac16bc5285dcf710047e89
-      config/dummyIonp.pvi.device.yaml: sha256:6edd98aad31a0f5b050e750c6ffe6ab965e7e603487bb879f9555dba0d09f732
-      config/dummyIonp.template: sha256:d1c7bce5f970c8eeefe1a87a91e79d9f8bb62d8d6969c6d32a5a5ae1af422b09
   mks937a:
     version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
+    select:
+      models:
+      - mks937a
+      - mks937aGaugeEGU
+      - mks937aGaugeGroup
+      - mks937aImg
+      - mks937aImgGroup
+      - mks937aImgMean
+      - mks937aPirg
+      - mks937aPirgGroup
     files:
-      config/auto_mks937aInterlock.pvi.device.yaml: sha256:a9ec22175ea716565c11172b2c454865653c577f3d2af9b9eeb38fc8123b4a1e
-      config/auto_mks937aPlogADC.pvi.device.yaml: sha256:37f0e4f53156d4fae964a6de7745e74359b70828e10bc3431e5a4edfe1239304
       config/mks937a.ibek.support.yaml: sha256:908573f345d1384f4f46fc48aa51efe3217ab23bec4b72cd93a2f74e38c69eef
       config/mks937a.protocol: sha256:cda8e31bfe7c8cec8534858cd3411f9009c7677ee2a6e4416a6cc5c81d662f62
       config/mks937a.pvi.device.yaml: sha256:9bd8e6451b67b1afc998819cff9f6d09a1bdb9f6de075be1095ab63946614bdf
       config/mks937a.template: sha256:185a4a520e9eef53f2b717dc74384b7f3e685003de4f1d2e5b2c00e94d88dff5
-      config/mks937aGauge.pvi.device.yaml: sha256:c0d478b999bcec36a264d1a4fa29a3f2294faf1be8fc9fed67fac7cf59ae653a
       config/mks937aGauge.template: sha256:902ac1eb2a6eb14633bc3cb939c19fcff63d0f32db196c093180313751b98bf1
       config/mks937aGaugeEGU.pvi.device.yaml: sha256:315db611781715b4d54af6ae199d9a15e6cc2f76aadb938c957f60e8b5481fbe
       config/mks937aGaugeGroup.pvi.device.yaml: sha256:f35fb832eb94349341cb3572af8102c4755fef7b128b932a8d4ea7df84ab28f6
@@ -43,18 +46,12 @@ patterns:
       config/mks937aGauge_positions.req: sha256:2af648c2c065b86fa3b1d5288b500fd743dc4a55d1d7b93a6508b8ba0b2b24d7
       config/mks937aImg.pvi.device.yaml: sha256:c452ee7cdfd0836e88c30bcf2e269f0c4a7abcdc4efbc014f0b04c39ba8b7121
       config/mks937aImg.template: sha256:10eb3fc0358ffc822d231e0d9e36dac89cf30f4b909c3044c9d8e38f96c4d856
-      config/mks937aImgDummy.pvi.device.yaml: sha256:53a3e4bd322adf5d9d3b0e464d7c6aafeea945f0c8bb6e377178a36baa77c94e
-      config/mks937aImgDummy.template: sha256:9e37ec577b2766ad4977e29dde9d7cbecf0ac70521a9e3cc2ed8e08407fd9cce
       config/mks937aImgGroup.pvi.device.yaml: sha256:1626f84ca6e1e6aa2a054a7b9b1a241d6a87907fb1b6a152dc226a36709b2ee1
       config/mks937aImgGroup.template: sha256:acfc1ae41dc9bc6d6efd3e88bdf74f4d3f6df9a0ecf35c1f306d48755cc6e6ec
       config/mks937aImgMean.pvi.device.yaml: sha256:6ea05125e38d6cd3b7316925436391b6404ee76a25b00db03ab4ab62cce68b18
       config/mks937aImgMean.template: sha256:4ef80c07b35e8dca5afb7229f97d762256deeb788bc8d4deb65057405f2bd3a0
-      config/mks937aInterlock.template: sha256:feaf94c0ed62e1692973f4bb3db6199413dc49996936975871bacc7bad6fa3f4
       config/mks937aPirg.pvi.device.yaml: sha256:20a2bdd26bcd3701d4c6642489eb32217d90e387be2f94b5901e83ba101579ff
       config/mks937aPirg.template: sha256:033ff52bab64e4fa29865efbdc66fc888efa777d144e6b2fd1fa72c929bc5d48
-      config/mks937aPirgDummy.pvi.device.yaml: sha256:c4a6c858ae8f616c2e01e5b3a2d0e03f5163ceade32dcb2eb1e2ca58b80855f8
-      config/mks937aPirgDummy.template: sha256:2b7f5740ff9be34faf88dff8c16864d21e03c2dfb1a6e49e2468c4774bfe906f
       config/mks937aPirgGroup.pvi.device.yaml: sha256:ba91004dbead4ce3cff588f548604ba00d3b34fadf66bb4c9efcc912d6b607ab
       config/mks937aPirgGroup.template: sha256:d75c8d35ba6d3c49e34adc71db30c3ec05bf4c0a63608b88c7a8ace041283589
-      config/mks937aPlogADC.template: sha256:83556df88278fe7fcf634bb1f545e26724572e1f6e9eb950a00831f4e06c3bbd
       config/mks937aPlogEGU.template: sha256:0df81c52e1975535019ad8d371468d8bc8d0a36e2db1e3bce14e6b09e589646e

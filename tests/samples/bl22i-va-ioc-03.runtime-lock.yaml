@@ -1,8 +1,11 @@
-version: 1
+version: 4
 patterns:
   EdwardsRangeGauge:
     version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
+    select:
+      models:
+      - EdwardsRangeGauge
     files:
       config/EdGauge.proto: sha256:c69e85f877fa45357498329e2d0c6be998342e72a387db154185847696c1fe8e
       config/EdwardsGauge.template: sha256:28af01637bc5c47e906126ea69fb933145d39d86fed6a596e387e03c900ba8b3

@@ -1,8 +1,11 @@
-version: 1
+version: 4
 patterns:
   attocubeInterf:
     version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
+    select:
+      models:
+      - ids3010
     files:
       config/attocubeInterf.ibek.support.yaml: sha256:30c6ff9abb398be70d0658a29bd3e9508280d10892bd8bc7c95c627aca33050c
       config/ids3010.proto: sha256:8aa73daf8eeed649a709c9a2f8546e1ae8a87dd22dc95527f39b9ec4329ca2ee

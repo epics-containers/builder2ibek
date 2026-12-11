@@ -1,8 +1,12 @@
-version: 1
+version: 4
 patterns:
   QPC:
     version: 0.13.0
     source: github.com/epics-containers/ibek-runtime-streamdevice
+    select:
+      models:
+      - digitelQpc
+      - digitelQpcIonp
     files:
       config/QPC.ibek.support.yaml: sha256:185488fd69a281516cd5a90925d65fa98afe530226d6115410998d72c6684d17
       config/digitelQPCController.template: sha256:df9b4679f44f5daa77737da4b8bf5f9982519b5fc13c2f5094c1823fee5b8a2b

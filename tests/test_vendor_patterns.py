@@ -171,9 +171,10 @@ def test_pattern_only_gets_the_runtime_image(tmp_path: Path, ibek, image: str):
     report = add_patterns(entities, instance / "config" / "ioc.yaml")
 
     assert RUNTIME in (instance / "values.yaml").read_text()
-    # every pattern the plan picked, with no --source
+    # every pattern the plan picked, with no --source, vendoring only the
+    # models the IOC uses (it has no EdwardsScroll entity: no --model, all files)
     assert ibek == [
-        ("pattern", "add", ATTO.ref, str(instance)),
+        ("pattern", "add", ATTO.ref, str(instance), "--model", "ids3010"),
         ("pattern", "add", SCROLL.ref, str(instance)),
     ]
     assert f"image set to {RUNTIME}" in report.notes
@@ -311,23 +312,62 @@ def test_no_instance_only_reports(tmp_path: Path, ibek):
     ]
 
 
+def _lock(select: str) -> str:
+    """LOCK with a ``select:`` for attocubeInterf."""
+    return LOCK.replace("version: 1", "version: 4").replace(
+        "    files: {}", f"    select:\n{select}    files: {{}}"
+    )
+
+
+SELECTED = _lock("      models:\n      - ids3010\n")
+
+
 def test_locked_pattern_is_left_alone(tmp_path: Path, ibek):
     instance = _instance(tmp_path, RUNTIME)
-    (instance / "runtime-lock.yaml").write_text(LOCK)
+    (instance / "runtime-lock.yaml").write_text(SELECTED)
 
     report = add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
 
     assert _adds(ibek) == [SCROLL.ref]
-    assert (instance / "runtime-lock.yaml").read_text() == LOCK
+    assert (instance / "runtime-lock.yaml").read_text() == SELECTED
     assert any(
         "attocubeInterf stays at 0.1.0" in n and "not 0.8.1" in n for n in report.notes
+    )
+
+
+@pytest.mark.parametrize(
+    "lock",
+    [LOCK, _lock("      models:\n      - ids3010\n      - other\n")],
+    ids=["no selection", "other models"],
+)
+def test_locked_pattern_follows_the_models_in_use(tmp_path: Path, ibek, lock: str):
+    """A locked pattern whose selected models are not the ones the IOC uses is
+    added again at its locked version, vendoring only those models' files."""
+    instance = _instance(tmp_path, RUNTIME)
+    (instance / "runtime-lock.yaml").write_text(lock)
+
+    add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
+
+    atto = f"{ATTO.library}:attocubeInterf@0.1.0"
+    assert ibek[0] == ("pattern", "add", atto, str(instance), "--model", "ids3010")
+
+
+def test_hand_selected_files_are_kept(tmp_path: Path, ibek):
+    instance = _instance(tmp_path, RUNTIME)
+    (instance / "runtime-lock.yaml").write_text(_lock("      only:\n      - a.db\n"))
+
+    report = add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
+
+    assert _adds(ibek) == [SCROLL.ref]
+    assert "attocubeInterf keeps the file selection runtime-lock.yaml has for it" in (
+        report.notes
     )
 
 
 def test_all_locked_regenerates_the_schema(tmp_path: Path, ibek, monkeypatch):
     monkeypatch.setattr(FakeIndex, "plan", lambda self, e: PatternPlan([ATTO]))
     instance = _instance(tmp_path, RUNTIME)
-    (instance / "runtime-lock.yaml").write_text(LOCK)
+    (instance / "runtime-lock.yaml").write_text(SELECTED)
 
     add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
 
@@ -625,3 +665,56 @@ def test_pattern_errors_reach_the_conversion_result(tmp_path: Path, monkeypatch)
     monkeypatch.setattr(convert, "add_patterns", crash)
     result = convert.convert_file(SAMPLE, tmp_path / "ioc.yaml", "schema")
     assert result.pattern_errors == ["runtime patterns not added: read-only"]
+
+
+def test_models_created_by_other_modules_are_vendored(
+    tmp_path: Path, ibek, monkeypatch
+):
+    """A model that only a build-time model creates, as SR-VA's create
+    mks937a ones, is selected too: ibek cannot see that sub-entity."""
+    monkeypatch.setattr(
+        vendor_patterns,
+        "generic_sub_entities",
+        lambda: {("SRVA", "space"): frozenset({"attocubeInterf.ids3020"})},
+    )
+    instance = _instance(tmp_path, RUNTIME)
+    entities = [*ENTITIES[:2], {"type": "SRVA.space", "name": "s"}]
+
+    add_patterns(entities, instance / "config" / "ioc.yaml")
+
+    assert ibek[0] == (
+        "pattern", "add", ATTO.ref, str(instance),
+        "--model", "ids3010", "--model", "ids3020",
+    )  # fmt: skip
+
+
+def test_files_no_model_loads_are_always_vendored(tmp_path: Path, ibek, monkeypatch):
+    """A file a model only names as an argument, as detectorPlugins'
+    gdaPluginsStats.xml, is vendored with --only: --model cannot find it."""
+    folder = tmp_path / "lib" / "detectorPlugins"
+    folder.mkdir(parents=True)
+    for name in ("detectorPlugins.ibek.support.yaml", "gda.template", "stats.xml"):
+        (folder / name).write_text("")
+    plugins = Pattern(
+        library="ibek-runtime-support",
+        module="detectorPlugins",
+        version="0.5.0",
+        models=frozenset({"gdaPlugins"}),
+        support_yaml=folder / "detectorPlugins.ibek.support.yaml",
+    )
+    monkeypatch.setattr(FakeIndex, "plan", lambda self, e: PatternPlan([plugins]))
+    instance = _instance(tmp_path, RUNTIME)
+
+    add_patterns(
+        [{"type": "detectorPlugins.gdaPlugins", "CAM": "c"}],
+        instance / "config" / "ioc.yaml",
+    )
+
+    assert ibek[0][2:] == (
+        plugins.ref,
+        str(instance),
+        "--model",
+        "gdaPlugins",
+        "--only",
+        "stats.xml",
+    )

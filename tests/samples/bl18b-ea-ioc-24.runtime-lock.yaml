@@ -1,8 +1,14 @@
-version: 1
+version: 4
 patterns:
   detectorPlugins:
     version: 0.8.1
     source: github.com/epics-containers/ibek-runtime-support
+    select:
+      only:
+      - gdaPluginsStats.xml
+      models:
+      - _gdaPluginsRecords
+      - gdaPlugins
     files:
       config/detectorPlugins.ibek.support.yaml: sha256:532e090d18c1fe9fc640ccffd2368caf2e48dd2b9a22180d946c4b21a6e46c08
       config/gdaPlugins.template: sha256:ae500d96bcd3b72a063948f517b837ae9d19169bb5f66fe2455084046c0f9539
