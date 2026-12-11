@@ -64,8 +64,10 @@ uv run builder2ibek xml2yaml <path/to/IOC.xml> --yaml <output/ioc.yaml>
 #   it reports each module as pattern, build-time or unresolved
 # Inside a services repo instance it also runs `ibek pattern add` for each
 # ibek-runtime-streamdevice or ibek-runtime-support pattern the IOC uses (latest
-# releases), and gives a pattern-only IOC the latest ioc-streamdevice-runtime
-# image; elsewhere it only lists them. A beamline module's entity its
+# releases) with a --model per model the IOC uses (all files when an entity's
+# module has no support YAML in ibek-support*), and gives a pattern-only IOC the
+# latest ioc-streamdevice-runtime image; elsewhere it only lists them. An entity
+# added by hand of an unvendored model needs `ibek pattern add --model ...` again. A beamline module's entity its
 # ibek-runtime-support pattern does not take is dropped, with a warning and an
 # ioc.yaml comment for manual review; with no index of ibek-runtime-support such
 # an IOC fails to convert. Beamline patterns are always added, per instance.

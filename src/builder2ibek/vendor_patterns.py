@@ -685,12 +685,24 @@ def _vendor(
         if not done and current:
             image = current  # values.yaml still names it
 
+    # a module with no support YAML here may create pattern entities that
+    # used_models cannot see, so then every pattern is vendored whole
+    unknown = sorted(
+        {module_of(e) for e in entities}
+        - {p.module for p in plan.patterns}
+        - generic_modules()
+    )
+    if unknown and todo:
+        report.warnings.append(
+            f"no support YAML in ibek-support* for {', '.join(unknown)}: "
+            f"runtime patterns are vendored whole, not by model"
+        )
+
     lock = RuntimeLock(instance / RUNTIME_LOCK_NAME)
     added = False
     for pattern in todo:
-        models = used_models(entities, pattern, plan.patterns)
+        models = [] if unknown else used_models(entities, pattern, plan.patterns)
         only = extra_files(pattern) if models else []
-        ref = pattern.ref
         locked = lock.patterns.get(pattern.module)
         if locked is not None:
             if locked.version != pattern.version:
@@ -698,6 +710,7 @@ def _vendor(
                     f"{pattern.module} stays at {locked.version} as "
                     f"{RUNTIME_LOCK_NAME} has it, not {pattern.version}"
                 )
+                continue
             select = locked.select
             if select is not None and (
                 select.include or select.exclude or select.only and select.only != only
@@ -711,10 +724,10 @@ def _vendor(
                 continue
             if select is None and not models:
                 continue
-            # re-add at the locked version: the files follow the models in use
-            ref = f"{pattern.library}:{pattern.module}@{locked.version}"
+            # added again: the files follow the models in use
         args = [arg for model in models for arg in ("--model", model)]
         args += [arg for file in only for arg in ("--only", file)]
+        ref = pattern.ref
         result = _ibek("pattern", "add", ref, str(instance), *args)
         if result.returncode == 0:
             report.notes.append(f"added runtime pattern {ref}")

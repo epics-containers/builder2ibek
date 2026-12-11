@@ -255,6 +255,8 @@ def test_mixed_without_image_schema_adds_all(tmp_path: Path, ibek):
     assert _adds(ibek) == [ATTO.ref, SCROLL.ref]
     assert report.warnings == [
         f"cannot fetch the ioc schema of {GITLAB}; adding every pattern",
+        "no support YAML in ibek-support* for other: runtime patterns are "
+        "vendored whole, not by model",
         "unresolved module other, nothing can run it: no generic model and no "
         "runtime pattern",
     ]
@@ -313,11 +315,16 @@ def test_no_instance_only_reports(tmp_path: Path, ibek):
     ]
 
 
-def _lock(select: str) -> str:
-    """LOCK with a ``select:`` for attocubeInterf."""
-    return LOCK.replace("version: 1", "version: 4").replace(
-        "    files: {}", f"    select:\n{select}    files: {{}}"
+def _lock(select: str, version: str = "0.1.0") -> str:
+    """LOCK with a ``select:`` for attocubeInterf, locked at ``version``."""
+    return (
+        LOCK.replace("version: 1", "version: 4")
+        .replace("version: 0.1.0", f"version: {version}")
+        .replace("    files: {}", f"    select:\n{select}    files: {{}}")
     )
+
+
+LATEST = LOCK.replace("0.1.0", ATTO.version)
 
 
 SELECTED = _lock("      models:\n      - ids3010\n")
@@ -338,24 +345,38 @@ def test_locked_pattern_is_left_alone(tmp_path: Path, ibek):
 
 @pytest.mark.parametrize(
     "lock",
-    [LOCK, _lock("      models:\n      - ids3010\n      - other\n")],
+    [LATEST, _lock("      models:\n      - ids3010\n      - other\n", ATTO.version)],
     ids=["no selection", "other models"],
 )
 def test_locked_pattern_follows_the_models_in_use(tmp_path: Path, ibek, lock: str):
-    """A locked pattern whose selected models are not the ones the IOC uses is
-    added again at its locked version, vendoring only those models' files."""
+    """A pattern locked at the latest release whose selected models are not the
+    ones the IOC uses is added again, vendoring only those models' files."""
     instance = _instance(tmp_path, RUNTIME)
     (instance / "runtime-lock.yaml").write_text(lock)
 
     add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
 
-    atto = f"{ATTO.library}:attocubeInterf@0.1.0"
-    assert ibek[0] == ("pattern", "add", atto, str(instance), "--model", "ids3010")
+    assert ibek[0] == ("pattern", "add", ATTO.ref, str(instance), "--model", "ids3010")
+
+
+def test_older_locked_pattern_keeps_its_selection(tmp_path: Path, ibek):
+    """The models in use are worked out from the latest release, so a pattern
+    locked at an older one is not added again, whatever it selects."""
+    instance = _instance(tmp_path, RUNTIME)
+    (instance / "runtime-lock.yaml").write_text(LOCK)
+
+    report = add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
+
+    assert _adds(ibek) == [SCROLL.ref]
+    assert (instance / "runtime-lock.yaml").read_text() == LOCK
+    assert any("attocubeInterf stays at 0.1.0" in n for n in report.notes)
 
 
 def test_hand_selected_files_are_kept(tmp_path: Path, ibek):
     instance = _instance(tmp_path, RUNTIME)
-    (instance / "runtime-lock.yaml").write_text(_lock("      only:\n      - a.db\n"))
+    (instance / "runtime-lock.yaml").write_text(
+        _lock("      only:\n      - a.db\n", ATTO.version)
+    )
 
     report = add_patterns(ENTITIES[:2], instance / "config" / "ioc.yaml")
 
@@ -678,6 +699,9 @@ def test_models_created_by_other_modules_are_vendored(
         "generic_sub_entities",
         lambda: {("SRVA", "space"): frozenset({"attocubeInterf.ids3020"})},
     )
+    monkeypatch.setattr(
+        vendor_patterns, "generic_modules", lambda: frozenset({"asyn", "SRVA"})
+    )
     instance = _instance(tmp_path, RUNTIME)
     entities = [*ENTITIES[:2], {"type": "SRVA.space", "name": "s"}]
 
@@ -687,6 +711,29 @@ def test_models_created_by_other_modules_are_vendored(
         "pattern", "add", ATTO.ref, str(instance),
         "--model", "ids3010", "--model", "ids3020",
     )  # fmt: skip
+
+
+def test_unknown_module_vendors_patterns_whole(tmp_path: Path, ibek):
+    """A module with no support YAML here may create pattern entities nothing
+    can see, as SR-VA's create mks937a ones when ibek-support-dls is not
+    checked out, so the patterns are vendored whole."""
+    instance = _instance(tmp_path, RUNTIME)
+    entities = [*ENTITIES, {"type": "SRVA.space", "name": "s"}]
+
+    report = add_patterns(entities, instance / "config" / "ioc.yaml")
+
+    adds = [c for c in ibek if c[:2] == ("pattern", "add")]
+    assert adds == [
+        ("pattern", "add", ATTO.ref, str(instance)),
+        ("pattern", "add", SCROLL.ref, str(instance)),
+    ]
+    assert (
+        report.warnings.count(
+            "no support YAML in ibek-support* for SRVA: runtime patterns are "
+            "vendored whole, not by model"
+        )
+        == 1
+    )
 
 
 def test_files_no_model_loads_are_always_vendored(tmp_path: Path, ibek, monkeypatch):
