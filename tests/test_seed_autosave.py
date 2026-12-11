@@ -194,7 +194,11 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
     # EU2K is not one of the IOC's prefixes, the @array@ line is skipped
     assert run.calls[1][:6] == ["caget", "-n", "-g", "15", "-w", "2"]
     # then one at a time, after the batch printed nothing
-    assert sorted(c[6] for c in run.calls[2:]) == sorted(run.calls[1][6:])
+    singles = run.calls[2:]
+    assert all(
+        c[:7] == ["caget", "-n", "-g", "15", "-w", "1"] + c[6:7] for c in singles
+    )
+    assert sorted(c[6] for c in singles) == sorted(run.calls[1][6:])
     assert sorted(run.calls[1][6:]) == [
         "BL05I-CG-GAS-01:NAME",
         "BL05I-EA-ADAM-01:GAIN",
@@ -205,6 +209,26 @@ def test_check_autosave(tmp_path: Path, monkeypatch, capsys):
     assert "reboot status: Ok" in out
     assert "differs  BL05I-EA-ADAM-01:GAIN" in out
     assert "2 compared, 1 differ, 1 not connected, 1 arrays skipped" in out
+
+
+def test_caget_rereads_only_missing(monkeypatch):
+    def caget(cmd):
+        return "PV:A 1\n" if cmd[6:] in (["PV:A", "PV:B"], ["PV:A"]) else ""
+
+    run = FakeRun(caget)
+    monkeypatch.setattr(sa.subprocess, "run", run)
+    assert sa.caget_values(["PV:A", "PV:B"]) == {"PV:A": "1"}
+    assert run.calls[1:] == [["caget", "-n", "-g", "15", "-w", "1", "PV:B"]]
+
+
+def test_check_ioc_down(tmp_path: Path, monkeypatch, capsys):
+    ioc_yaml = tmp_path / "ioc.yaml"
+    ioc_yaml.write_text(IOC_YAML)
+    run = FakeRun()
+    monkeypatch.setattr(sa.subprocess, "run", run)
+    sa.check_ioc("bl05i-ea-adam-01", ioc_yaml, {"BL05I-EA-ADAM-01:GAIN": "3"})
+    assert len(run.calls) == 1
+    assert "is bl05i-ea-adam-01 running?" in capsys.readouterr().out
 
 
 def test_caget_keeps_output_on_timeout(monkeypatch):

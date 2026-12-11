@@ -16,6 +16,8 @@ import re
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 from ruamel.yaml import YAML
@@ -33,6 +35,7 @@ _DEVICE_RE = re.compile(r"^[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-\d+")
 _ARRAY_RE = re.compile(r"^\d+ \S+ \S")
 CAGET_CHUNK = 200
 CAGET_TIMEOUT = 30
+CAGET_WORKERS = 20
 
 
 def find_autosave_dir(old: str, dls_sw: Path = DLS_SW) -> Path:
@@ -211,26 +214,27 @@ def _caget(*args: str) -> str:
         return out.decode() if isinstance(out, bytes) else out
 
 
-def _caget_into(live: dict[str, str], pvs: list[str], wait: str) -> None:
+def _caget_values(pvs: list[str], wait: str) -> dict[str, str]:
     # -g 15: caget's default %g prints 6 digits, too few to compare
+    live: dict[str, str] = {}
     for line in _caget("-n", "-g", "15", "-w", wait, *pvs).splitlines():
         pv, _, value = line.partition(" ")
         if pv and "***" not in value:
             live[pv] = value.strip()
+    return live
 
 
 def caget_values(pvs: list[str]) -> dict[str, str]:
     """Live values of the connected ``pvs``."""
     live: dict[str, str] = {}
     for i in range(0, len(pvs), CAGET_CHUNK):
-        chunk = pvs[i : i + CAGET_CHUNK]
-        _caget_into(live, chunk, "2")
-        # caget prints nothing for a whole call when one PV does not connect:
-        # read the rest one at a time; a PV that still prints nothing is dead
-        if any(pv not in live for pv in chunk):
-            for pv in chunk:
-                if pv not in live:
-                    _caget_into(live, [pv], "1")
+        live |= _caget_values(pvs[i : i + CAGET_CHUNK], "2")
+    # caget prints nothing for a whole call when one PV does not connect:
+    # read the rest one at a time; a PV that still prints nothing is dead
+    missing = [[pv] for pv in pvs if pv not in live]
+    with ThreadPoolExecutor(max_workers=CAGET_WORKERS) as pool:
+        for values in pool.map(_caget_values, missing, repeat("1")):
+            live |= values
     return live
 
 
@@ -239,6 +243,9 @@ def check_ioc(ioc: str, ioc_yaml: Path, saved: dict[str, str]) -> None:
     print(f"=== {ioc} ({' '.join(prefixes)})")
     if autosave_p:
         status = _caget("-t", "-w", "2", f"{autosave_p}SR_rebootStatusStr").strip()
+        if not status:
+            print(f"  {autosave_p}SR_rebootStatusStr not connected: is {ioc} running?")
+            return
         print(f"  reboot status: {status}")
     else:
         print("  no autosave.Autosave entity")
