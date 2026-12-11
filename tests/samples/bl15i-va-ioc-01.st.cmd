@@ -2,16 +2,16 @@
 
 cd ""
 
-epicsEnvSet EPICS_TZ GMT0BST
-epicsEnvSet STREAM_PROTOCOL_PATH /epics/runtime/protocol/
-epicsEnvSet Vec1 192
-epicsEnvSet Vec2 193
-epicsEnvSet Vec3 194
-epicsEnvSet Vec4 195
-epicsEnvSet Vec5 196
-epicsEnvSet Vec6 197
-epicsEnvSet Vec7 198
-epicsEnvSet Vec8 199
+epicsEnvSet EPICS_TZ "GMT0BST"
+epicsEnvSet STREAM_PROTOCOL_PATH "/epics/runtime/protocol/"
+epicsEnvSet Vec1 "192"
+epicsEnvSet Vec2 "193"
+epicsEnvSet Vec3 "194"
+epicsEnvSet Vec4 "195"
+epicsEnvSet Vec5 "196"
+epicsEnvSet Vec6 "197"
+epicsEnvSet Vec7 "198"
+epicsEnvSet Vec8 "199"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase

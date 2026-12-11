@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -173,7 +173,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ibek", specifier = ">=4.12.0" },
+    { name = "ibek", specifier = ">=4.12.2" },
     { name = "pydantic", specifier = ">=2.12" },
 ]
 
@@ -568,7 +568,7 @@ wheels = [
 
 [[package]]
 name = "ibek"
-version = "4.12.0"
+version = "4.14.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "gitpython" },
@@ -580,9 +580,9 @@ dependencies = [
     { name = "truststore" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a2/b3/edca7b3253f686d1e15a4d001a9f3d732e9fac064eb310f9883442ecfdef/ibek-4.12.0.tar.gz", hash = "sha256:84852c902d7d62ce2e24575ba1e292fbc60d094d29d591f22fdff82250caaaa6", size = 459484, upload-time = "2026-11-16T09:54:26.782Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/d6/97d64ce455452e6c0f9dd65f26eed7e36a445b3bbc716425fbb56410872b/ibek-4.14.1.tar.gz", hash = "sha256:ef18c0aa36d87ad8a66b078df18e33dffd57011c91dc41da73107f785b8d1a27", size = 449616, upload-time = "2026-12-02T10:38:44.557Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/75/85/18970aac0d28ae664b502a953aa562c8c8125d1d0f6cfe756ea52625f469/ibek-4.12.0-py3-none-any.whl", hash = "sha256:063aee923a87b76d3ee0247713046c38ac2da264a78dc9c30ee6199b061f5853", size = 124111, upload-time = "2026-11-16T09:54:25.447Z" },
+    { url = "https://files.pythonhosted.org/packages/af/c6/ac17774be61b616b8b5db19d5a3dd304eeb7b0204719a56a59ea5ac21a6a/ibek-4.14.1-py3-none-any.whl", hash = "sha256:5fa48cc8d96005d69e67278a3cc8d71ae591d99e6016819fd038fc0ba3761f94", size = 118464, upload-time = "2026-12-02T10:38:43.335Z" },
 ]
 
 [[package]]

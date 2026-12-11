@@ -2,8 +2,8 @@
 
 cd ""
 
-epicsEnvSet EPICS_TZ GMT0BST
-epicsEnvSet STREAM_PROTOCOL_PATH /epics/runtime/protocol/
+epicsEnvSet EPICS_TZ "GMT0BST"
+epicsEnvSet STREAM_PROTOCOL_PATH "/epics/runtime/protocol/"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase

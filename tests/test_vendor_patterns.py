@@ -20,6 +20,7 @@ from builder2ibek.vendor_patterns import (
     add_patterns,
     runtime_image,
 )
+from tests.pattern_pins import PATTERN_LIBRARY
 
 RUNTIME = f"{RUNTIME_IMAGE}:2.0ec2"
 # stand-in for a generic IOC image whose published schema is mocked
@@ -718,3 +719,19 @@ def test_files_no_model_loads_are_always_vendored(tmp_path: Path, ibek, monkeypa
         "--only",
         "stats.xml",
     )
+
+
+def test_model_selection_vendors_the_templates_it_includes(tmp_path: Path):
+    """``--model`` vendors the pattern files a model's template msi-includes:
+    lakeshore336.template includes three files no model loads (ibek#407)."""
+    result = vendor_patterns._ibek(
+        "pattern", "add", "ibek-runtime-streamdevice:lakeshore336", str(tmp_path),
+        "--model", "lakeshore336", "--source", str(PATTERN_LIBRARY),
+    )  # fmt: skip
+    assert result.returncode == 0, result.stderr
+    vendored = {p.name for p in (tmp_path / "config").iterdir()}
+    assert {
+        "lakeshore336loop.template",
+        "lakeshoreAout.template",
+        "lakeshore336-FirmwareVersion.template",
+    } <= vendored
