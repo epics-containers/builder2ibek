@@ -54,9 +54,10 @@ See [ibek-concepts](../ibek-concepts/SKILL.md) for full details. Key reminders:
 - Macros without defaults → required params; with defaults → optional params
 - Infer `type: float`/`int`/`str` from EPICS record field usage (don't default
   to str — type mismatches cause schema validation failures)
-- A macro that fills an integer, enum or menu field must be `type: int`, never
-  `float`: VAL of longout/longin/mbbo/mbbi/bo/bi/busy, and fields such as NELM,
-  PREC, SCAN, PINI, PHAS, PRIO, NOBT, SHFT, MASK. ibek renders a float as `600.0`,
+- A macro that fills an integer, enum or menu field is never `type: float`:
+  use `int` for a numeric value (VAL of longout/longin/mbbo/mbbi/bo/bi/busy, and
+  fields such as NELM, PREC, PHAS, NOBT, SHFT, MASK) and `str` for a menu choice
+  name (SCAN "1 second", PINI "YES"). ibek renders a float as `600.0`,
   and EPICS rejects that in an integer field (`Can't set "X.VAL" to "600.0"`),
   which stops `dbLoadRecords` part way through `ioc.db`. Check the field type in
   the record's dbd, not the macro's meaning ("seconds" can still be an integer).
