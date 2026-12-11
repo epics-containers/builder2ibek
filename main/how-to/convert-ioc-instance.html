@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.11.3.dev10+g49551400c documentation</title>
+    <title>Convert a builder XML IOC instance to ibek YAML &#8212; builder2ibek 2.12.1.dev6+g6db83c862 documentation</title>
   
   
   
@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=4e4dfdd1"></script>
+    <script src="../_static/documentation_options.js?v=21caf2d7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -614,9 +614,23 @@ fill in its own. That rule needs the ibek-support submodules checked out,
 as they are when builder2ibek runs from its repository with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code>; without
 them xml2yaml warns once and uses every pattern. When the <code class="docutils literal notranslate"><span class="pre">--yaml</span></code> path is
 <code class="docutils literal notranslate"><span class="pre">services/&lt;ioc&gt;/config/ioc.yaml</span></code> in a services repo, xml2yaml adds each pattern
-with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span> <span class="pre">&lt;library&gt;:&lt;module&gt;&#64;&lt;tag&gt;</span> <span class="pre">services/&lt;ioc&gt;</span></code>,
+with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span> <span class="pre">&lt;library&gt;:&lt;module&gt;&#64;&lt;tag&gt;</span> <span class="pre">services/&lt;ioc&gt;</span> <span class="pre">--model</span> <span class="pre">&lt;model&gt;</span> <span class="pre">...</span></code>,
 which writes the pattern files under <code class="docutils literal notranslate"><span class="pre">config/</span></code>, <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code>,
-<code class="docutils literal notranslate"><span class="pre">ioc.schema.json</span></code> and the <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header. In a services repo the
+<code class="docutils literal notranslate"><span class="pre">ioc.schema.json</span></code> and the <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--model</span></code> options name the pattern’s models the IOC uses: the types of its
+entities, and every model those create as sub-entities, whether the creating
+model is a pattern’s or a generic model in <code class="docutils literal notranslate"><span class="pre">ibek-support*</span></code> (SR-VA’s create
+mks937a entities). ibek then vendors only the files those models load, with
+the templates they include. A file of the pattern that no model loads, such as
+an NDAttributes XML a model takes as an argument, is always vendored, with
+<code class="docutils literal notranslate"><span class="pre">--only</span></code>. When an entity’s module is neither a pattern nor the <code class="docutils literal notranslate"><span class="pre">module:</span></code> of a
+support YAML in <code class="docutils literal notranslate"><span class="pre">ibek-support*</span></code> (an <code class="docutils literal notranslate"><span class="pre">ibek-support-dls</span></code> submodule that is not
+checked out, say), the models it creates cannot be known, so every pattern is
+vendored whole, with a warning. To add by hand an entity of a model the
+instance has not vendored, run <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span></code> again with every <code class="docutils literal notranslate"><span class="pre">--model</span></code>
+and <code class="docutils literal notranslate"><span class="pre">--only</span></code> that the pattern’s <code class="docutils literal notranslate"><span class="pre">select:</span></code> in <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code> lists, plus a
+<code class="docutils literal notranslate"><span class="pre">--model</span></code> for the new one: ibek replaces the selection, so a model left out
+loses its files. In a services repo the
 <code class="docutils literal notranslate"><span class="pre">ioc.yaml</span></code> schema header always names the instance’s own <code class="docutils literal notranslate"><span class="pre">../ioc.schema.json</span></code>,
 whether or not a pattern is added. That is the header the services repo’s
 <code class="docutils literal notranslate"><span class="pre">ibek-ioc-schema</span></code> pre-commit hook writes whenever it can generate the schema;
@@ -705,8 +719,13 @@ ibek also adds <code class="docutils literal notranslate"><span class="pre">CI_S
 empty, builder2ibek sets it to <code class="docutils literal notranslate"><span class="pre">gitlab.diamond.ac.uk</span></code>, for itself and the
 <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span></code> it runs; a value you set is kept as it is. A private project
 also needs a token in <code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code>. Without the schema every pattern is added.</p>
-<p>A pattern already in <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code> is left at its locked version; move it
-with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">update</span></code>. Any other <code class="docutils literal notranslate"><span class="pre">--yaml</span></code> path only lists the patterns and
+<p>A pattern already in <code class="docutils literal notranslate"><span class="pre">runtime-lock.yaml</span></code> is never moved to another version;
+move it with <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">update</span></code>. When it is locked at the latest release and
+its locked models are not the ones the IOC uses, it is added again at that
+release with the models in use; a pattern vendored whole is narrowed this way
+too. A pattern locked at an older release, or with
+files picked by hand (<code class="docutils literal notranslate"><span class="pre">--include</span></code>, <code class="docutils literal notranslate"><span class="pre">--exclude</span></code>, or an <code class="docutils literal notranslate"><span class="pre">--only</span></code> of its own), is
+left as it is, with a note. Any other <code class="docutils literal notranslate"><span class="pre">--yaml</span></code> path only lists the patterns and
 the image. <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_PATTERN_TAG</span></code>, <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_SUPPORT_PATTERN_TAG</span></code> and
 <code class="docutils literal notranslate"><span class="pre">BUILDER2IBEK_RUNTIME_TAG</span></code> fix the ibek-runtime-streamdevice tag, the
 ibek-runtime-support tag and the <code class="docutils literal notranslate"><span class="pre">ioc-streamdevice-runtime</span></code> tag in place of the
