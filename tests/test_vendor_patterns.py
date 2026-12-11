@@ -736,20 +736,25 @@ def test_unknown_module_vendors_patterns_whole(tmp_path: Path, ibek):
     )
 
 
-def test_files_no_model_loads_are_always_vendored(tmp_path: Path, ibek, monkeypatch):
-    """A file a model only names as an argument, as detectorPlugins'
-    gdaPluginsStats.xml, is vendored with --only: --model cannot find it."""
+def _plugins(tmp_path: Path) -> Pattern:
+    """A detectorPlugins pattern whose stats.xml no model loads."""
     folder = tmp_path / "lib" / "detectorPlugins"
     folder.mkdir(parents=True)
     for name in ("detectorPlugins.ibek.support.yaml", "gda.template", "stats.xml"):
         (folder / name).write_text("")
-    plugins = Pattern(
+    return Pattern(
         library="ibek-runtime-support",
         module="detectorPlugins",
         version="0.5.0",
         models=frozenset({"gdaPlugins"}),
         support_yaml=folder / "detectorPlugins.ibek.support.yaml",
     )
+
+
+def test_files_no_model_loads_are_always_vendored(tmp_path: Path, ibek, monkeypatch):
+    """A file a model only names as an argument, as detectorPlugins'
+    gdaPluginsStats.xml, is vendored with --only: --model cannot find it."""
+    plugins = _plugins(tmp_path)
     monkeypatch.setattr(FakeIndex, "plan", lambda self, e: PatternPlan([plugins]))
     instance = _instance(tmp_path, RUNTIME)
 
@@ -782,3 +787,26 @@ def test_model_selection_vendors_the_templates_it_includes(tmp_path: Path):
         "lakeshoreAout.template",
         "lakeshore336-FirmwareVersion.template",
     } <= vendored
+
+
+def test_unknown_module_widens_a_selected_lock(tmp_path: Path, ibek, monkeypatch):
+    """A lock with the selection builder2ibek gave it is added again whole when
+    an unknown module turns up."""
+    plugins = _plugins(tmp_path)
+    monkeypatch.setattr(FakeIndex, "plan", lambda self, e: PatternPlan([plugins]))
+    instance = _instance(tmp_path, RUNTIME)
+    (instance / "runtime-lock.yaml").write_text(
+        LOCK.replace("version: 1", "version: 4")
+        .replace("attocubeInterf", "detectorPlugins")
+        .replace("version: 0.1.0", "version: 0.5.0")
+        .replace(
+            "    files: {}",
+            "    select:\n      only:\n      - stats.xml\n"
+            "      models:\n      - gdaPlugins\n    files: {}",
+        )
+    )
+    entities = [{"type": "detectorPlugins.gdaPlugins", "CAM": "c"}]
+
+    add_patterns([*entities, {"type": "SRVA.space"}], instance / "config" / "ioc.yaml")
+
+    assert ibek[0] == ("pattern", "add", plugins.ref, str(instance))

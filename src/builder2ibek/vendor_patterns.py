@@ -22,8 +22,10 @@ writes the files, ``runtime-lock.yaml``, ``ioc.schema.json`` and the
 ``ioc.yaml`` schema header. It is given ``--model`` for each of the pattern's
 models the IOC uses, so only their files are vendored, and ``--only`` for each
 file it vendors that no model loads (an NDAttributes XML a model takes as an
-argument). A pattern ``runtime-lock.yaml`` already holds keeps its version; it
-is added again, at that version, when its selection is not the one the IOC
+argument). When an entity's module has no support YAML in ``ibek-support*``,
+the models it creates are unknown, so every pattern is vendored whole. A
+pattern ``runtime-lock.yaml`` already holds keeps its version; when that is the
+latest release, it is added again when its selection is not the one the IOC
 needs, unless the selection was made by hand (an ``include``, an ``exclude``,
 or an ``only`` other than the one builder2ibek would pass).
 
@@ -702,7 +704,8 @@ def _vendor(
     added = False
     for pattern in todo:
         models = [] if unknown else used_models(entities, pattern, plan.patterns)
-        only = extra_files(pattern) if models else []
+        extra = extra_files(pattern)
+        only = extra if models else []
         locked = lock.patterns.get(pattern.module)
         if locked is not None:
             if locked.version != pattern.version:
@@ -713,7 +716,7 @@ def _vendor(
                 continue
             select = locked.select
             if select is not None and (
-                select.include or select.exclude or select.only and select.only != only
+                select.include or select.exclude or select.only and select.only != extra
             ):
                 report.notes.append(
                     f"{pattern.module} keeps the file selection "
