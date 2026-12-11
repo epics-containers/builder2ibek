@@ -229,6 +229,19 @@ def test_check_ioc_down(tmp_path: Path, monkeypatch, capsys):
     assert "is bl05i-ea-adam-01 running?" in capsys.readouterr().out
 
 
+def test_check_ioc_empty_status_is_up(tmp_path: Path, monkeypatch, capsys):
+    # caget -t prints a bare newline for a connected empty string
+    ioc_yaml = tmp_path / "ioc.yaml"
+    ioc_yaml.write_text(IOC_YAML)
+    run = FakeRun(lambda cmd: "\n" if "-t" in cmd else "")
+    monkeypatch.setattr(sa.subprocess, "run", run)
+    sa.check_ioc("bl05i-ea-adam-01", ioc_yaml, {"BL05I-EA-ADAM-01:GAIN": "3"})
+    out = capsys.readouterr().out
+    assert "running?" not in out
+    assert "reboot status:" in out
+    assert len(run.calls) > 1
+
+
 def test_caget_keeps_output_on_timeout(monkeypatch):
     def hang(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, 30, output=b"PV:A 1\n")
