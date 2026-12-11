@@ -13,6 +13,7 @@ how-to/runtime-support.md
 how-to/hardware-status.md
 how-to/autosave.md
 how-to/migrate-autosave.md
+how-to/seed-autosave.md
 how-to/verify-with-devcontainer.md
 how-to/create-converter
 how-to/contribute
